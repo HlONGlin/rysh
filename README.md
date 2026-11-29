@@ -1,6 +1,37 @@
-# rysh · 一键部署 Xray 多协议节点
+# rysh · Shadowsocks-rust 极简版与 Xray 多协议节点
 
-## 一键脚本
+## 一键部署
+
+项目提供两种部署方式，可按用途选择。只运行 Shadowsocks 服务时，使用下面的极简版；需要节点管理、流量统计和多协议支持时，使用原版 rysh。
+
+### Shadowsocks-rust 极简版
+
+服务器需已安装 Podman Compose、Docker Compose 或 `docker-compose`。首次安装会生成 SS2022 密钥、构建最小运行镜像并启动 TCP/UDP 服务：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/ss-rust-one-click.sh -o /tmp/ss-rust-one-click.sh
+sh /tmp/ss-rust-one-click.sh install
+```
+
+默认监听宿主机 `8388` 端口，配置保存在 `/opt/rysh-ss-rust`。安装时会显示一次随机密钥，后续可从该目录的 `ss-rust-config.json` 查看。修改外部端口：
+
+```sh
+SS_RUST_PORT=443 sh /tmp/ss-rust-one-click.sh install
+```
+
+管理服务：
+
+```sh
+sh /tmp/ss-rust-one-click.sh status
+sh /tmp/ss-rust-one-click.sh logs
+sh /tmp/ss-rust-one-click.sh stop
+sh /tmp/ss-rust-one-click.sh start
+sh /tmp/ss-rust-one-click.sh uninstall
+```
+
+默认使用 `2022-blake3-aes-256-gcm`，启用 TCP 和 UDP。安装器可通过 `SS_RUST_DIR` 更改安装目录，通过 `SS_RUST_VERSION` 指定 shadowsocks-rust 版本。
+
+### rysh 原版一键部署
 
 直接使用项目提供的一键脚本完成 rysh 的安装与管理。脚本使用 POSIX `sh`，不要求系统预装 Bash：
 
@@ -124,6 +155,8 @@ curl unzip jq nftables iptables iproute2 ca-certificates
 创建单个或批量节点时，rysh 会先对 CDN 分类中的前三个候选执行快速 Reality 条件检测，并把合规且握手较快的域名作为默认 SNI/目标地址；检测失败时继续使用全局默认值，仍可在交互提示中修改。
 
 ## Podman 部署
+
+### rysh + Xray 完整版
 
 容器部署建议使用 **rootful Podman**。项目自带 `Containerfile`、`container-entrypoint.sh` 和 `compose.yaml`。容器入口会在首次启动时安装 Xray，之后由 `rysh serve` 托管 Xray、自动重启和流量监控，不依赖容器内的 systemd/OpenRC，也不需要 cron。
 

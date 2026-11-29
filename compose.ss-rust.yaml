@@ -1,0 +1,22 @@
+name: rysh-ss-rust
+
+services:
+  shadowsocks-rust:
+    build:
+      context: .
+      dockerfile: Containerfile.ss-rust
+      args:
+        SS_RUST_VERSION: ${SS_RUST_VERSION:-1.25.0}
+    image: ${SS_RUST_IMAGE:-localhost/rysh-ss-rust:latest}
+    container_name: rysh-ss-rust
+    restart: unless-stopped
+    ports:
+      - "${SS_RUST_PORT:-8388}:8388/tcp"
+      - "${SS_RUST_PORT:-8388}:8388/udp"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - ./ss-rust-config.json:/etc/shadowsocks-rust/config.json:ro
