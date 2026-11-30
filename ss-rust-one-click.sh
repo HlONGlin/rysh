@@ -8,6 +8,8 @@ SS_RUST_INSTALLER="/usr/local/bin/ss-rust-installer"
 SS_RUST_PORT="${SS_RUST_PORT:-8388}"
 SS_RUST_VERSION="${SS_RUST_VERSION:-1.25.0}"
 CONFIG_FILE="$SS_RUST_DIR/config.json"
+PUBLIC_HOST_FILE="$SS_RUST_DIR/public-host"
+PUBLIC_PORT_FILE="$SS_RUST_DIR/public-port"
 PID_FILE="$SS_RUST_DIR/ssserver.pid"
 LOG_FILE="$SS_RUST_DIR/ssserver.log"
 INIT_SYSTEM=process
@@ -54,6 +56,155 @@ validate_port() {
         ''|*[!0-9]*) die 'SS_RUST_PORT 必须是 1-65535 之间的端口号' ;;
     esac
     [ "$SS_RUST_PORT" -ge 1 ] && [ "$SS_RUST_PORT" -le 65535 ] || die 'SS_RUST_PORT 必须是 1-65535 之间的端口号'
+}
+
+clear_screen() {
+    if command -v clear >/dev/null 2>&1; then
+        clear
+    else
+        printf '\033[2J\033[H'
+    fi
+}
+
+pause_menu() {
+    printf '\nPress Enter to continue...'
+    read -r _pause 2>/dev/null || true
+}
+
+config_value() {
+    key="$1"
+    sed -n "s/^[[:space:]]*\"$key\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$CONFIG_FILE" | head -n 1
+}
+
+config_number() {
+    key="$1"
+    sed -n "s/^[[:space:]]*\"$key\"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p" "$CONFIG_FILE" | head -n 1
+}
+
+get_public_host() {
+    if [ -n "${SS_RUST_HOST:-}" ]; then
+        printf '%s' "$SS_RUST_HOST"
+        return 0
+    fi
+    if [ -s "$PUBLIC_HOST_FILE" ]; then
+        tr -d '\r\n' < "$PUBLIC_HOST_FILE"
+        return 0
+    fi
+    if command -v curl >/dev/null 2>&1; then
+        host=$(curl -4 -fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)
+        [ -n "$host" ] && {
+            printf '%s' "$host"
+            return 0
+        }
+        host=$(curl -4 -fsS --max-time 5 https://ifconfig.me/ip 2>/dev/null || true)
+        [ -n "$host" ] && {
+            printf '%s' "$host"
+            return 0
+        }
+    fi
+    if command -v ip >/dev/null 2>&1; then
+        ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") {print $(i + 1); exit}}'
+    fi
+}
+
+get_public_port() {
+    if [ -n "${SS_RUST_PUBLIC_PORT:-}" ]; then
+        printf '%s' "$SS_RUST_PUBLIC_PORT"
+    elif [ -s "$PUBLIC_PORT_FILE" ]; then
+        tr -d '\r\n' < "$PUBLIC_PORT_FILE"
+    else
+        config_number server_port
+    fi
+}
+
+format_uri_host() {
+    case "$1" in
+        *:*)
+            case "$1" in
+                \[*\]) printf '%s' "$1" ;;
+                *) printf '[%s]' "$1" ;;
+            esac
+            ;;
+        *) printf '%s' "$1" ;;
+    esac
+}
+
+b64_urlsafe() {
+    if command -v base64 >/dev/null 2>&1; then
+        printf '%s' "$1" | base64 2>/dev/null | tr -d '\r\n=' | tr '+/' '-_'
+    elif command -v openssl >/dev/null 2>&1; then
+        printf '%s' "$1" | openssl base64 2>/dev/null | tr -d '\r\n=' | tr '+/' '-_'
+    else
+        return 1
+    fi
+}
+
+build_share_link() {
+    [ -f "$CONFIG_FILE" ] || return 1
+    method=$(config_value method)
+    password=$(config_value password)
+    port=$(get_public_port)
+    host=$(get_public_host)
+    [ -n "$method" ] && [ -n "$password" ] && [ -n "$port" ] && [ -n "$host" ] || return 1
+    userinfo=$(b64_urlsafe "$method:$password") || return 1
+    uri_host=$(format_uri_host "$host")
+    printf 'ss://%s@%s:%s#shadowsocks-rust\n' "$userinfo" "$uri_host" "$port"
+}
+
+service_running() {
+    case "$INIT_SYSTEM" in
+        systemd) systemctl is-active --quiet ss-rust.service ;;
+        openrc) rc-service ss-rust status >/dev/null 2>&1 ;;
+        sysv) service ss-rust status >/dev/null 2>&1 ;;
+        process)
+            [ -f "$PID_FILE" ] || return 1
+            pid=$(cat "$PID_FILE" 2>/dev/null || true)
+            case "$pid" in
+                ''|*[!0-9]*) return 1 ;;
+            esac
+            kill -0 "$pid" 2>/dev/null && process_matches "$pid"
+            ;;
+    esac
+}
+
+service_status_line() {
+    if service_running; then
+        printf 'running'
+    else
+        printf 'stopped'
+    fi
+}
+
+show_share_link() {
+    link=$(build_share_link 2>/dev/null || true)
+    [ -n "$link" ] || {
+        msg '无法生成链接，请先设置公网地址或检查配置文件。'
+        return 1
+    }
+    printf '\n%s\n' "$link"
+    msg '复制以上 ss:// 链接后，可直接导入 v2rayN。'
+}
+
+set_public_endpoint() {
+    current_host=$(get_public_host || true)
+    current_port=$(get_public_port || true)
+    printf '公网地址 [%s]: ' "$current_host"
+    read -r new_host 2>/dev/null || new_host=""
+    [ -n "$new_host" ] || new_host="$current_host"
+    printf '公网端口 [%s]: ' "$current_port"
+    read -r new_port 2>/dev/null || new_port=""
+    [ -n "$new_port" ] || new_port="$current_port"
+    case "$new_port" in
+        ''|*[!0-9]*) msg '端口必须是 1-65535。'; return 1 ;;
+    esac
+    [ "$new_port" -ge 1 ] && [ "$new_port" -le 65535 ] || {
+        msg '端口必须是 1-65535。'
+        return 1
+    }
+    printf '%s\n' "$new_host" > "$PUBLIC_HOST_FILE"
+    printf '%s\n' "$new_port" > "$PUBLIC_PORT_FILE"
+    chmod 600 "$PUBLIC_HOST_FILE" "$PUBLIC_PORT_FILE"
+    msg "公网地址已保存: $new_host:$new_port"
 }
 
 process_matches() {
@@ -298,6 +449,66 @@ service_status() {
     esac
 }
 
+show_menu_logs() {
+    if [ -f "$LOG_FILE" ]; then
+        tail -n 100 "$LOG_FILE"
+    elif [ "$INIT_SYSTEM" = systemd ]; then
+        journalctl -u ss-rust.service -n 100 --no-pager
+    else
+        msg '暂时没有日志。'
+    fi
+}
+
+uninstall_all() {
+    service_stop || true
+    if [ "$INIT_SYSTEM" = systemd ]; then
+        systemctl disable ss-rust.service >/dev/null 2>&1 || true
+        rm -f /etc/systemd/system/ss-rust.service
+        systemctl daemon-reload
+    elif [ "$INIT_SYSTEM" = openrc ]; then
+        rc-update del ss-rust default >/dev/null 2>&1 || true
+        rm -f /etc/init.d/ss-rust
+    elif [ "$INIT_SYSTEM" = sysv ]; then
+        if command -v update-rc.d >/dev/null 2>&1; then
+            update-rc.d -f ss-rust remove >/dev/null 2>&1 || true
+        elif command -v chkconfig >/dev/null 2>&1; then
+            chkconfig --del ss-rust >/dev/null 2>&1 || true
+        fi
+        rm -f /etc/init.d/ss-rust
+    fi
+    rm -f "$SS_RUST_BIN" "$SS_RUST_CTL" "$SS_RUST_INSTALLER" "$PID_FILE"
+    msg "程序和服务已移除，配置保留在 $CONFIG_FILE"
+}
+
+management_menu() {
+    while :; do
+        clear_screen
+        printf '\033[36m============================================================\033[0m\n'
+        printf '\033[1m Shadowsocks-rust 极简版\033[0m\n'
+        printf ' 状态: %s | 端口: %s | 地址: %s\n' "$(service_status_line)" "$(get_public_port)" "$(get_public_host || printf '未设置')"
+        printf '\033[36m============================================================\033[0m\n'
+        printf ' 1. 启动服务                 2. 停止服务\n'
+        printf ' 3. 重启服务                 4. 查看服务状态\n'
+        printf ' 5. 查看 v2rayN 分享链接     6. 设置公网地址和端口\n'
+        printf ' 7. 查看最近日志             8. 卸载 Shadowsocks-rust\n'
+        printf '                            0. 退出\n'
+        printf '请选择: '
+        read -r choice 2>/dev/null || return 0
+        case "$choice" in
+            1) service_start; pause_menu ;;
+            2) service_stop; pause_menu ;;
+            3) service_stop; service_start; pause_menu ;;
+            4) service_status; pause_menu ;;
+            5) show_share_link; pause_menu ;;
+            6) set_public_endpoint; pause_menu ;;
+            7) show_menu_logs; pause_menu ;;
+            8) uninstall_all; return 0 ;;
+            0|'') return 0 ;;
+            *) msg '无效选项。'; sleep 1 ;;
+        esac
+    done
+}
+
 install_all() {
     require_root
     validate_port
@@ -321,7 +532,7 @@ WRAPPER_EOF
 
 usage() {
     cat <<'USAGE_EOF'
-ss-rust-one-click.sh [install|start|stop|restart|status|logs|uninstall]
+ss-rust-one-click.sh [install|start|stop|restart|status|logs|menu|link|uninstall]
 
 命令:
   install     下载并安装 ssserver，生成配置和系统服务
@@ -338,10 +549,27 @@ ss-rust-one-click.sh [install|start|stop|restart|status|logs|uninstall]
 USAGE_EOF
 }
 
-action="${1:-install}"
+action="${1:-}"
+if [ -z "$action" ]; then
+    if [ -x "$SS_RUST_BIN" ] && [ -f "$CONFIG_FILE" ]; then
+        action=menu
+    else
+        action=install
+    fi
+fi
 case "$action" in
     install) install_all ;;
     help|-h|--help) usage ;;
+    menu)
+        require_root
+        detect_init
+        management_menu
+        ;;
+    link)
+        require_root
+        detect_init
+        show_share_link
+        ;;
     start|stop|restart|status|logs|uninstall)
         require_root
         detect_init

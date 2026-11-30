@@ -13,6 +13,14 @@ curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/ss-rust-one-clic
 sh /tmp/ss-rust-one-click.sh install
 ```
 
+安装完成后，在任意目录执行 `ss-rust` 会打开数字管理界面。菜单支持启动、停止、重启、状态、日志、卸载，以及设置公网域名或 IP 和外部端口。选择“查看 v2rayN 分享链接”即可生成标准 `ss://` 链接，也可以直接执行：
+
+```sh
+ss-rust link
+```
+
+如果服务器使用了 NAT 或端口映射，请先在菜单中设置实际对外地址和端口。链接使用当前配置中的 SS2022 加密方法和密钥生成，配置变更后应重新生成并导入客户端。
+
 默认监听 TCP/UDP `8388` 端口，程序、配置和日志保存在 `/opt/rysh-ss-rust`。安装时会显示一次随机密钥，后续可从该目录的 `config.json` 查看。首次安装时可指定端口：
 
 ```sh
