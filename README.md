@@ -6,7 +6,7 @@
 
 ### Shadowsocks-rust 极简版
 
-原生 Linux 安装无需容器运行时。安装器会按 CPU 架构下载官方 `ssserver` musl 二进制，校验 SHA-256，生成 SS2022 密钥和服务配置，并注册 systemd、OpenRC 或 SysVinit 服务。没有这些 init 系统时使用内置进程管理。安装需要 `curl` 或 `wget`、`tar`、`xz`、`sha256sum` 和 `openssl`：
+原生 Linux 安装无需容器运行时。安装器会按 CPU 架构下载官方 `ssserver` musl 二进制，校验 SHA-256，生成 SS2022 密钥和服务配置，并注册 systemd、OpenRC 或 SysVinit 服务。没有这些 init 系统时使用内置进程管理。安装需要 `curl` 或 `wget`、`tar`、`xz`、`sha256sum` 和 `base64`。密钥优先由系统随机源生成，检测到 OpenSSL 时作为回退，因此 Alpine 等精简系统无需额外安装 OpenSSL：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/ss-rust-one-click.sh -o /tmp/ss-rust-one-click.sh

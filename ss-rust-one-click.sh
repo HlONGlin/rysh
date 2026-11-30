@@ -102,8 +102,14 @@ write_config() {
             msg "已从旧版本迁移配置: $CONFIG_FILE"
             return 0
         fi
-        command -v openssl >/dev/null 2>&1 || die '首次安装需要 openssl 生成 SS2022 密钥'
-        password=$(openssl rand -base64 32 | tr -d '\r\n') || die '生成密钥失败'
+        if command -v base64 >/dev/null 2>&1; then
+            password=$(dd if=/dev/urandom bs=32 count=1 2>/dev/null | base64 | tr -d '\r\n') || die '生成密钥失败'
+        elif command -v openssl >/dev/null 2>&1; then
+            password=$(openssl rand -base64 32 | tr -d '\r\n') || die '生成密钥失败'
+        else
+            die '首次安装需要 base64 或 openssl 生成 SS2022 密钥'
+        fi
+        [ -n "$password" ] || die '生成密钥失败'
         cat > "$CONFIG_FILE.tmp.$$" <<CONFIG_EOF
 {
   "server": "0.0.0.0",
