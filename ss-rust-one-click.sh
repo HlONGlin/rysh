@@ -1,9 +1,10 @@
 #!/bin/sh
 set -eu
 
-SS_RUST_DIR="/opt/rysh-ss-rust"
+SS_RUST_DIR="${SS_RUST_DIR:-/opt/rysh-ss-rust}"
 SS_RUST_BIN="/usr/local/bin/ssserver"
 SS_RUST_CTL="/usr/local/bin/ss-rust"
+SS_RUST_INSTALLER="/usr/local/bin/ss-rust-installer"
 SS_RUST_PORT="${SS_RUST_PORT:-8388}"
 SS_RUST_VERSION="${SS_RUST_VERSION:-1.25.0}"
 CONFIG_FILE="$SS_RUST_DIR/config.json"
@@ -297,7 +298,15 @@ install_all() {
     detect_init
     install_binary
     write_config
-    install -m 755 "$0" "$SS_RUST_CTL.new.$$"
+    install -m 755 "$0" "$SS_RUST_INSTALLER.new.$$"
+    mv -f "$SS_RUST_INSTALLER.new.$$" "$SS_RUST_INSTALLER"
+    cat > "$SS_RUST_CTL.new.$$" <<WRAPPER_EOF
+#!/bin/sh
+SS_RUST_DIR="\${SS_RUST_DIR:-$SS_RUST_DIR}"
+export SS_RUST_DIR
+exec "$SS_RUST_INSTALLER" "\$@"
+WRAPPER_EOF
+    chmod 755 "$SS_RUST_CTL.new.$$"
     mv -f "$SS_RUST_CTL.new.$$" "$SS_RUST_CTL"
     write_service
     service_start
@@ -359,7 +368,7 @@ case "$action" in
                     fi
                     rm -f /etc/init.d/ss-rust
                 fi
-                rm -f "$SS_RUST_BIN" "$SS_RUST_CTL" "$PID_FILE"
+                rm -f "$SS_RUST_BIN" "$SS_RUST_CTL" "$SS_RUST_INSTALLER" "$PID_FILE"
                 msg "程序和服务已移除，配置保留在 $CONFIG_FILE"
                 ;;
         esac
