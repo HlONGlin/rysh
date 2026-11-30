@@ -6,30 +6,40 @@
 
 ### Shadowsocks-rust 极简版
 
-服务器需已安装 Podman Compose、Docker Compose 或 `docker-compose`。首次安装会生成 SS2022 密钥、构建最小运行镜像并启动 TCP/UDP 服务：
+原生 Linux 安装无需容器运行时。安装器会按 CPU 架构下载官方 `ssserver` musl 二进制，校验 SHA-256，生成 SS2022 密钥和服务配置，并注册 systemd、OpenRC 或 SysVinit 服务。没有这些 init 系统时使用内置进程管理。安装需要 `curl` 或 `wget`、`tar`、`xz`、`sha256sum` 和 `openssl`：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/ss-rust-one-click.sh -o /tmp/ss-rust-one-click.sh
 sh /tmp/ss-rust-one-click.sh install
 ```
 
-默认监听宿主机 `8388` 端口，配置保存在 `/opt/rysh-ss-rust`。安装时会显示一次随机密钥，后续可从该目录的 `ss-rust-config.json` 查看。修改外部端口：
+默认监听 TCP/UDP `8388` 端口，程序、配置和日志保存在 `/opt/rysh-ss-rust`。安装时会显示一次随机密钥，后续可从该目录的 `config.json` 查看。首次安装时可指定端口：
 
 ```sh
 SS_RUST_PORT=443 sh /tmp/ss-rust-one-click.sh install
 ```
 
-管理服务：
+安装后使用 `ss-rust` 管理服务：
 
 ```sh
-sh /tmp/ss-rust-one-click.sh status
-sh /tmp/ss-rust-one-click.sh logs
-sh /tmp/ss-rust-one-click.sh stop
-sh /tmp/ss-rust-one-click.sh start
-sh /tmp/ss-rust-one-click.sh uninstall
+ss-rust status
+ss-rust logs
+ss-rust stop
+ss-rust start
+ss-rust restart
+ss-rust uninstall
 ```
 
-默认使用 `2022-blake3-aes-256-gcm`，启用 TCP 和 UDP。安装器可通过 `SS_RUST_DIR` 更改安装目录，通过 `SS_RUST_VERSION` 指定 shadowsocks-rust 版本。
+默认使用 `2022-blake3-aes-256-gcm`，启用 TCP 和 UDP。安装器支持 x86_64 和 aarch64，可通过 `SS_RUST_VERSION` 指定 shadowsocks-rust 版本。配置文件权限为 `600`。升级到原生版本时会迁移旧的 `ss-rust-config.json` 配置，保留密钥和端口。卸载会移除程序和服务并保留配置。
+
+原生安装使用以下路径：
+
+```text
+/usr/local/bin/ssserver          shadowsocks-rust 服务程序
+/usr/local/bin/ss-rust           管理命令
+/opt/rysh-ss-rust/config.json    SS2022 配置和密钥
+/opt/rysh-ss-rust/ssserver.log   无 init 系统时的服务日志
+```
 
 ### rysh 原版一键部署
 
@@ -154,9 +164,7 @@ curl unzip jq nftables iptables iproute2 ca-certificates
 
 创建单个或批量节点时，rysh 会先对 CDN 分类中的前三个候选执行快速 Reality 条件检测，并把合规且握手较快的域名作为默认 SNI/目标地址；检测失败时继续使用全局默认值，仍可在交互提示中修改。
 
-## Podman 部署
-
-### rysh + Xray 完整版
+## 容器部署 rysh + Xray 完整版
 
 容器部署建议使用 **rootful Podman**。项目自带 `Containerfile`、`container-entrypoint.sh` 和 `compose.yaml`。容器入口会在首次启动时安装 Xray，之后由 `rysh serve` 托管 Xray、自动重启和流量监控，不依赖容器内的 systemd/OpenRC，也不需要 cron。
 
