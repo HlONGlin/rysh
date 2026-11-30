@@ -3,7 +3,8 @@ set -eu
 
 SS_RUST_DIR="${SS_RUST_DIR:-/opt/rysh-ss-rust}"
 SS_RUST_BIN="/usr/local/bin/ssserver"
-SS_RUST_CTL="/usr/local/bin/ss-rust"
+SS_RUST_CTL="/usr/local/bin/ss"
+SS_RUST_LEGACY_CTL="/usr/local/bin/ss-rust"
 SS_RUST_INSTALLER="/usr/local/bin/ss-rust-installer"
 SS_RUST_PORT="${SS_RUST_PORT:-8388}"
 SS_RUST_VERSION="${SS_RUST_VERSION:-1.25.0}"
@@ -476,7 +477,7 @@ uninstall_all() {
         fi
         rm -f /etc/init.d/ss-rust
     fi
-    rm -f "$SS_RUST_BIN" "$SS_RUST_CTL" "$SS_RUST_INSTALLER" "$PID_FILE"
+    rm -f "$SS_RUST_BIN" "$SS_RUST_CTL" "$SS_RUST_LEGACY_CTL" "$SS_RUST_INSTALLER" "$PID_FILE"
     msg "程序和服务已移除，配置保留在 $CONFIG_FILE"
 }
 
@@ -525,6 +526,7 @@ exec "$SS_RUST_INSTALLER" "\$@"
 WRAPPER_EOF
     chmod 755 "$SS_RUST_CTL.new.$$"
     mv -f "$SS_RUST_CTL.new.$$" "$SS_RUST_CTL"
+    ln -sf "$SS_RUST_CTL" "$SS_RUST_LEGACY_CTL"
     write_service
     service_start
     msg "Shadowsocks-rust $SS_RUST_VERSION 已启动，监听 TCP/UDP 端口。"
@@ -602,7 +604,7 @@ case "$action" in
                     fi
                     rm -f /etc/init.d/ss-rust
                 fi
-                rm -f "$SS_RUST_BIN" "$SS_RUST_CTL" "$SS_RUST_INSTALLER" "$PID_FILE"
+                rm -f "$SS_RUST_BIN" "$SS_RUST_CTL" "$SS_RUST_LEGACY_CTL" "$SS_RUST_INSTALLER" "$PID_FILE"
                 msg "程序和服务已移除，配置保留在 $CONFIG_FILE"
                 ;;
         esac

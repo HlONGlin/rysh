@@ -13,10 +13,10 @@ curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/ss-rust-one-clic
 sh /tmp/ss-rust-one-click.sh install
 ```
 
-安装完成后，在任意目录执行 `ss-rust` 会打开数字管理界面。菜单支持启动、停止、重启、状态、日志、卸载，以及设置公网域名或 IP 和外部端口。选择“查看 v2rayN 分享链接”即可生成标准 `ss://` 链接，也可以直接执行：
+安装完成后，在任意目录执行 `ss` 会打开数字管理界面。菜单支持启动、停止、重启、状态、日志、卸载，以及设置公网域名或 IP 和外部端口。选择“查看 v2rayN 分享链接”即可生成标准 `ss://` 链接，也可以直接执行：
 
 ```sh
-ss-rust link
+ss link
 ```
 
 如果服务器使用了 NAT 或端口映射，请先在菜单中设置实际对外地址和端口。链接使用当前配置中的 SS2022 加密方法和密钥生成，配置变更后应重新生成并导入客户端。
@@ -27,15 +27,15 @@ ss-rust link
 SS_RUST_PORT=443 sh /tmp/ss-rust-one-click.sh install
 ```
 
-安装后使用 `ss-rust` 管理服务：
+安装后使用 `ss` 管理服务：
 
 ```sh
-ss-rust status
-ss-rust logs
-ss-rust stop
-ss-rust start
-ss-rust restart
-ss-rust uninstall
+ss status
+ss logs
+ss stop
+ss start
+ss restart
+ss uninstall
 ```
 
 默认使用 `2022-blake3-aes-256-gcm`，启用 TCP 和 UDP。安装器支持 x86_64 和 aarch64，可通过 `SS_RUST_VERSION` 指定 shadowsocks-rust 版本。配置文件权限为 `600`。升级到原生版本时会迁移旧的 `ss-rust-config.json` 配置，保留密钥和端口。卸载会移除程序和服务并保留配置。
@@ -44,7 +44,7 @@ ss-rust uninstall
 
 ```text
 /usr/local/bin/ssserver          shadowsocks-rust 服务程序
-/usr/local/bin/ss-rust           管理命令
+/usr/local/bin/ss                管理命令（`ss-rust` 保留为兼容入口）
 /opt/rysh-ss-rust/config.json    SS2022 配置和密钥
 /opt/rysh-ss-rust/ssserver.log   无 init 系统时的服务日志
 ```
