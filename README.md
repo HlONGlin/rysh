@@ -1,5 +1,16 @@
 # rysh · Shadowsocks-rust 极简版与 Xray 多协议节点
 
+## Mihomo 核心变体
+
+Mihomo 版本使用独立的一键入口和数据目录，管理菜单、节点类型、链接、限速、防火墙、备份和配额操作沿用 rysh；节点服务由 Mihomo 提供。安装后命令为 `ry`，会接管已有的 `ry` 快捷命令。请先备份原安装数据，再执行：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/one-click-mihomo.sh -o /tmp/ry-mihomo.sh
+sh /tmp/ry-mihomo.sh install
+```
+
+Mihomo 配额通过 loopback 的 `/connections` API 每分钟采样活动连接的上传和下载字节，再累计到节点月度及总流量。连接在两次采样之间建立并关闭的流量可能无法完整计入，因此统计和限额触发存在少量误差。控制 API 只监听 `127.0.0.1`，并使用随机密钥。
+
 ## 一键部署
 
 项目提供两种部署方式，可按用途选择。只运行 Shadowsocks 服务时，使用下面的极简版；需要节点管理、流量统计和多协议支持时，使用原版 rysh。
