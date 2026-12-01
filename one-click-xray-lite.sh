@@ -1,15 +1,15 @@
 #!/bin/sh
 
-ONECLICK_VERSION="1.1.0"
+ONECLICK_VERSION="1.2.0"
 REPO_RAW="${RYSH_REPO_RAW:-https://github.com/HlONGlin/rysh/raw/main}"
-RYSH_BIN="${RYSH_BIN:-/usr/local/bin/ry-mihomo}"
+RYSH_BIN="${RYSH_BIN:-/usr/local/bin/ry-xray-lite}"
 RYSH_BIN_DIR=${RYSH_BIN%/*}
 [ "$RYSH_BIN_DIR" != "$RYSH_BIN" ] || RYSH_BIN_DIR="."
 RY_SHORTCUT_BIN="${RY_SHORTCUT_BIN:-$RYSH_BIN_DIR/ry}"
-RYSH_SRC_URL="$REPO_RAW/ry-mihomo.sh"
+RYSH_SRC_URL="$REPO_RAW/ry-xray-lite.sh"
 TMP_FILE="/tmp/rysh-install.$$"
 DATA_DIR="${RYSH_SNI_DATA_DIR:-/usr/local/share/rysh}"
-MIHOMO_LOG_DIR="${RYSH_MIHOMO_LOG_DIR:-/var/log/mihomo}"
+XRAY_LITE_LOG_DIR="${RYSH_XRAY_LITE_LOG_DIR:-/var/log/xray-lite}"
 
 if [ -t 1 ]; then
     C_RED=$(printf '\033[31m')
@@ -175,7 +175,7 @@ install_rysh() {
     ensure_shortcut
 
     if ! "$RYSH_BIN" install --yes; then
-        err "安装依赖或 Mihomo 失败，请查看上方输出"
+        err "安装依赖或 Xray-Lite 失败，请查看上方输出"
         return 1
     fi
     ensure_shortcut
@@ -207,7 +207,8 @@ start_rysh() {
     if "$RYSH_BIN" start; then
         ok "已启动"
     else
-        err "启动失败，请查看 $MIHOMO_LOG_DIR/error.log"
+        err "启动失败，当前服务状态如下"
+        "$RYSH_BIN" status || true
     fi
 }
 
@@ -223,7 +224,7 @@ purge_rysh() {
         warn "rysh 尚未安装"
         return 0
     }
-    printf '%s警告: 将删除 rysh、Mihomo、全部节点配置、流量记录和限速/防火墙规则。%s\n' "$C_RED" "$C_NC"
+    printf '%s警告: 将删除 rysh、Xray-Lite、全部节点配置、流量记录和限速/防火墙规则。%s\n' "$C_RED" "$C_NC"
     printf '输入 DELETE 确认彻底卸载: '
     read -r a 2>/dev/null || a=""
     [ "$a" = "DELETE" ] || {
@@ -252,13 +253,13 @@ main_menu() {
     while :; do
         clear_screen
         printf '%s============================================================%s\n' "$C_CYAN" "$C_NC"
-        printf '%s rysh 一键部署 %s - Mihomo 多协议节点管理%s\n' "$C_BOLD" "$ONECLICK_VERSION" "$C_NC"
+        printf '%s rysh 一键部署 %s - Xray-Lite Reality 节点管理%s\n' "$C_BOLD" "$ONECLICK_VERSION" "$C_NC"
         printf ' 系统: %s | %s\n' "$(os_pretty_name)" "$(container_label)"
         status_line
         printf '%s============================================================%s\n' "$C_CYAN" "$C_NC"
-        printf ' 1. 安装或更新 rysh（含 Mihomo 核心与依赖）\n'
-        printf ' 2. 启动 rysh / Mihomo 服务\n'
-        printf ' 3. 停止 rysh / Mihomo 服务\n'
+        printf ' 1. 安装或更新 rysh（含 Xray-Lite 核心与依赖）\n'
+        printf ' 2. 启动 rysh / Xray-Lite 服务\n'
+        printf ' 3. 停止 rysh / Xray-Lite 服务\n'
         printf ' 4. 彻底卸载并清除全部数据\n'
         printf ' 5. 重置节点凭据（保留节点数据）\n'
         printf ' 6. 进入 rysh 节点管理菜单\n'
@@ -284,14 +285,14 @@ usage() {
 rysh 一键部署脚本
 
 用法:
-  curl -fsSL https://github.com/HlONGlin/rysh/raw/main/one-click.sh -o /tmp/rysh-oneclick.sh
-  sh /tmp/rysh-oneclick.sh
-  one-click.sh [install|start|stop|purge|reset|menu]
+  curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/one-click-xray-lite.sh -o /tmp/ry-xray-lite.sh
+  sh /tmp/ry-xray-lite.sh
+  one-click-xray-lite.sh [install|start|stop|purge|reset|menu]
 
 命令:
-  install   安装或更新 rysh（含 Mihomo 与依赖）
-  start     启动 rysh / Mihomo
-  stop      停止 rysh / Mihomo
+  install   安装或更新 rysh（含 Xray-Lite 与依赖）
+  start     启动 rysh / Xray-Lite
+  stop      停止 rysh / Xray-Lite
   purge     彻底卸载并清除全部数据（需输入 DELETE）
   reset     重置节点凭据（保留节点数据）
   menu      进入交互菜单（默认）

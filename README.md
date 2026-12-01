@@ -1,15 +1,15 @@
 # rysh · Shadowsocks-rust 极简版与 Xray 多协议节点
 
-## Mihomo 核心变体
+## Xray-Lite Reality 变体
 
-Mihomo 版本使用独立的一键入口和数据目录，管理菜单、节点类型、链接、限速、防火墙、备份和配额操作沿用 rysh；节点服务由 Mihomo 提供。安装后命令为 `ry`，会接管已有的 `ry` 快捷命令。请先备份原安装数据，再执行：
+此变体用 Xray-Lite 提供 VLESS + REALITY 服务端，只管理 Reality 节点。它保留 rysh 的数字管理菜单、节点链接、流量统计、限速、到期、备份和服务控制，不提供月流量配额。用量统计由 iptables 按监听端口采样，可能有少量误差。安装器按架构下载上游服务端和 keygen，并校验 Release 提供的 SHA-256。当前支持 x86_64 和 aarch64。安装命令如下：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/one-click-mihomo.sh -o /tmp/ry-mihomo.sh
-sh /tmp/ry-mihomo.sh install
+curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/one-click-xray-lite.sh -o /tmp/ry-xray-lite.sh
+sh /tmp/ry-xray-lite.sh install
 ```
 
-Mihomo 配额通过 loopback 的 `/connections` API 每分钟采样活动连接的上传和下载字节，再累计到节点月度及总流量。连接在两次采样之间建立并关闭的流量可能无法完整计入，因此统计和限额触发存在少量误差。控制 API 只监听 `127.0.0.1`，并使用随机密钥。
+安装完成后执行 `ry` 打开管理菜单。请在切换核心前备份已有配置。该变体使用独立的 `/etc/ry-xray-lite` 节点数据目录和 `/usr/local/etc/xray-lite/config.json` 核心配置。
 
 ## 一键部署
 

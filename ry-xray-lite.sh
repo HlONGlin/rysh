@@ -1,7 +1,7 @@
 #!/bin/sh
 
-RYSH_VERSION="1.1.0"
-RYSH_DIR="${RYMIHOMO_DIR:-/etc/ry-mihomo}"
+RYSH_VERSION="1.2.0"
+RYSH_DIR="${RYXRAYLITE_DIR:-/etc/ry-xray-lite}"
 NODE_DIR="$RYSH_DIR/nodes"
 ROUTE_DIR="$RYSH_DIR/routes"
 STATE_DIR="$RYSH_DIR/state"
@@ -12,10 +12,10 @@ TC_STATE_FILE="$RYSH_DIR/tc.state"
 EVENT_LOG="$RYSH_DIR/events.log"
 LOCK_DIR="${RYSH_LOCK_DIR:-/var/lock/rysh.lock}"
 MANAGED_MARK="$RYSH_DIR/.managed"
-RYSH_BIN="${RYMIHOMO_BIN:-/usr/local/bin/ry-mihomo}"
+RYSH_BIN="${RYXRAYLITE_BIN:-/usr/local/bin/ry-xray-lite}"
 RYSH_BIN_DIR=${RYSH_BIN%/*}
 [ "$RYSH_BIN_DIR" != "$RYSH_BIN" ] || RYSH_BIN_DIR="."
-RYSH_SHORTCUT_BIN="${RYMIHOMO_SHORTCUT_BIN:-$RYSH_BIN_DIR/rym}"
+RYSH_SHORTCUT_BIN="${RYXRAYLITE_SHORTCUT_BIN:-$RYSH_BIN_DIR/ry}"
 
 OS_ID=""
 OS_LIKE=""
@@ -26,18 +26,16 @@ PKG_MANAGER=""
 INIT_SYSTEM=""
 CONTAINER_RUNTIME=""
 
-MIHOMO_BIN="${RYSH_MIHOMO_BIN:-/usr/local/bin/mihomo}"
-MIHOMO_CONF_DIR="${RYSH_MIHOMO_CONF_DIR:-/usr/local/etc/mihomo}"
-MIHOMO_CONF="$MIHOMO_CONF_DIR/config.yaml"
-MIHOMO_ASSET_DIR="${RYSH_MIHOMO_ASSET_DIR:-/usr/local/share/mihomo}"
-MIHOMO_LOG_DIR="${RYSH_MIHOMO_LOG_DIR:-/var/log/mihomo}"
-MIHOMO_PID="${RYSH_MIHOMO_PID_FILE:-/run/mihomo.pid}"
-SUPERVISOR_STOP_FILE="${RYMIHOMO_SUPERVISOR_STOP_FILE:-/run/ry-mihomo.supervisor.stop}"
-SUPERVISOR_PAUSE_FILE="${RYMIHOMO_SUPERVISOR_PAUSE_FILE:-/run/ry-mihomo.supervisor.pause}"
+XRAY_LITE_BIN="${RYSH_XRAY_LITE_BIN:-/usr/local/bin/vless-server}"
+XRAY_LITE_KEYGEN="${RYSH_XRAY_LITE_KEYGEN:-/usr/local/bin/xray-lite-keygen}"
+XRAY_LITE_CONF_DIR="${RYSH_XRAY_LITE_CONF_DIR:-/usr/local/etc/xray-lite}"
+XRAY_LITE_CONF="$XRAY_LITE_CONF_DIR/config.json"
+XRAY_LITE_ASSET_DIR="${RYSH_XRAY_LITE_ASSET_DIR:-/usr/local/share/xray-lite}"
+XRAY_LITE_LOG_DIR="${RYSH_XRAY_LITE_LOG_DIR:-/var/log/xray-lite}"
+XRAY_LITE_PID="${RYSH_XRAY_LITE_PID_FILE:-/run/xray-lite.pid}"
+SUPERVISOR_STOP_FILE="${RYXRAYLITE_SUPERVISOR_STOP_FILE:-/run/ry-xray-lite.supervisor.stop}"
+SUPERVISOR_PAUSE_FILE="${RYXRAYLITE_SUPERVISOR_PAUSE_FILE:-/run/ry-xray-lite.supervisor.pause}"
 SNI_DATA_DIR="${RYSH_SNI_DATA_DIR:-/usr/local/share/rysh}"
-API_ADDR="http://127.0.0.1:19090"
-API_PORT="19090"
-MIHOMO_SECRET_FILE="$RYSH_DIR/api.secret"
 TC_CHAIN="1381589832"
 TC_PREF_BASE="1"
 
@@ -174,8 +172,8 @@ package_manager_label() {
     [ -n "$PKG_MANAGER" ] && printf '%s' "$PKG_MANAGER" || printf '未知'
 }
 
-require_mihomo() {
-    [ -x "$MIHOMO_BIN" ] || die "Mihomo 尚未安装，请先执行菜单 1"
+require_xray_lite() {
+    [ -x "$XRAY_LITE_BIN" ] || die "Xray-Lite 尚未安装，请先执行菜单 1"
 }
 
 sanitize_text() {
@@ -228,9 +226,9 @@ to_int() {
 }
 
 ensure_dirs() {
-    mkdir -p "$RYSH_DIR" "$NODE_DIR" "$ROUTE_DIR" "$STATE_DIR" "$HISTORY_DIR" "$MIHOMO_CONF_DIR" "$MIHOMO_ASSET_DIR" "$MIHOMO_LOG_DIR" 2>/dev/null
-    chmod 700 "$RYSH_DIR" "$NODE_DIR" "$ROUTE_DIR" "$STATE_DIR" "$HISTORY_DIR" "$MIHOMO_CONF_DIR" 2>/dev/null
-    chmod 755 "$MIHOMO_ASSET_DIR" "$MIHOMO_LOG_DIR" 2>/dev/null
+    mkdir -p "$RYSH_DIR" "$NODE_DIR" "$ROUTE_DIR" "$STATE_DIR" "$HISTORY_DIR" "$XRAY_LITE_CONF_DIR" "$XRAY_LITE_ASSET_DIR" "$XRAY_LITE_LOG_DIR" 2>/dev/null
+    chmod 700 "$RYSH_DIR" "$NODE_DIR" "$ROUTE_DIR" "$STATE_DIR" "$HISTORY_DIR" "$XRAY_LITE_CONF_DIR" 2>/dev/null
+    chmod 755 "$XRAY_LITE_ASSET_DIR" "$XRAY_LITE_LOG_DIR" 2>/dev/null
 }
 
 load_settings() {
@@ -367,6 +365,7 @@ package_for_command() {
             case "$pkg_cmd" in
                 ca-certificates) printf 'ca-certificates' ;;
                 curl) printf 'curl' ;;
+                sha256sum) printf 'coreutils' ;;
                 gzip) printf 'gzip' ;;
                 jq) printf 'jq' ;;
                 nft) printf 'nftables' ;;
@@ -384,6 +383,7 @@ package_for_command() {
             case "$pkg_cmd" in
                 ca-certificates) printf 'ca-certificates' ;;
                 curl) printf 'curl' ;;
+                sha256sum) printf 'coreutils' ;;
                 gzip) printf 'gzip' ;;
                 jq) printf 'jq' ;;
                 nft) printf 'nftables' ;;
@@ -399,6 +399,7 @@ package_for_command() {
             case "$pkg_cmd" in
                 ca-certificates) printf 'ca-certificates' ;;
                 curl) printf 'curl' ;;
+                sha256sum) printf 'coreutils' ;;
                 gzip) printf 'gzip' ;;
                 jq) printf 'jq' ;;
                 nft) printf 'nftables' ;;
@@ -415,6 +416,7 @@ package_for_command() {
             case "$pkg_cmd" in
                 ca-certificates) printf 'ca-certificates' ;;
                 curl) printf 'curl' ;;
+                sha256sum) printf 'coreutils' ;;
                 gzip) printf 'gzip' ;;
                 jq) printf 'jq' ;;
                 nft) printf 'nftables' ;;
@@ -441,6 +443,7 @@ package_for_command() {
             case "$pkg_cmd" in
                 ca-certificates) printf 'ca-certificates' ;;
                 curl) printf 'curl' ;;
+                sha256sum) printf 'coreutils' ;;
                 gzip) printf 'gzip' ;;
                 jq) printf 'jq' ;;
                 nft) printf 'nftables' ;;
@@ -456,6 +459,7 @@ package_for_command() {
             case "$pkg_cmd" in
                 ca-certificates) printf 'ca-certificates' ;;
                 curl) printf 'curl' ;;
+                sha256sum) printf 'coreutils' ;;
                 gzip) printf 'gzip' ;;
                 jq) printf 'jq' ;;
                 nft) printf 'nftables' ;;
@@ -471,6 +475,7 @@ package_for_command() {
             case "$pkg_cmd" in
                 ca-certificates) printf 'ca-certificates' ;;
                 curl) printf 'curl' ;;
+                sha256sum) printf 'coreutils' ;;
                 gzip) printf 'gzip' ;;
                 jq) printf 'jq' ;;
                 nft) printf 'nftables' ;;
@@ -486,6 +491,7 @@ package_for_command() {
             case "$pkg_cmd" in
                 ca-certificates) printf 'app-misc/ca-certificates' ;;
                 curl) printf 'net-misc/curl' ;;
+                sha256sum) printf 'sys-apps/coreutils' ;;
                 gzip) printf 'app-arch/gzip' ;;
                 jq) printf 'dev-lang/jq' ;;
                 nft) printf 'net-firewall/nftables' ;;
@@ -503,7 +509,7 @@ package_for_command() {
 ensure_deps() {
     detect_package_manager
     missing=""
-    for c in curl gzip jq nft iptables tc ss ip openssl timeout; do
+    for c in curl jq sha256sum iptables tc ss ip; do
         need_cmd "$c" || missing="$missing $c"
     done
     if ! container_environment; then
@@ -538,17 +544,17 @@ ensure_deps() {
             done
         fi
     fi
-    for c in curl gzip jq openssl; do
+    for c in curl jq sha256sum iptables; do
         need_cmd "$c" || {
             err "缺少必要依赖: $c"
             return 1
         }
     done
-    for c in nft tc ss ip iptables timeout; do
+    for c in nft tc ss ip; do
         need_cmd "$c" || warn "缺少可选依赖: $c，部分高级功能可能不可用"
     done
     if ! container_environment && ! need_cmd crontab; then
-        warn "未安装 crontab，自动限额与到期检查将无法定时执行"
+        warn "未安装 crontab，自动到期检查将无法定时执行"
     fi
     return 0
 }
@@ -565,39 +571,30 @@ download() {
     fi
 }
 
-mihomo_arch() {
+xray_lite_arch() {
     m=$(uname -m)
     case "$m" in
-        x86_64|amd64) printf '%s' "amd64" ;;
-        aarch64|arm64) printf '%s' "arm64" ;;
-        armv7l|armv7|armv8l) printf '%s' "armv7" ;;
-        s390x) printf '%s' "s390x" ;;
-        loongarch64|loong64) printf '%s' "loong64" ;;
-        mips|mips32) printf '%s' "mips" ;;
-        mipsel|mips32el) printf '%s' "mipsle" ;;
-        mips64) printf '%s' "mips64" ;;
-        mips64el) printf '%s' "mips64le" ;;
-        ppc64le) printf '%s' "ppc64le" ;;
-        riscv64) printf '%s' "riscv64" ;;
+        x86_64|amd64) printf '%s' "x86_64" ;;
+        aarch64|arm64) printf '%s' "aarch64" ;;
         *) printf '%s' "" ;;
     esac
 }
 
-create_mihomo_service() {
-    cat > /etc/init.d/mihomo <<SERVICE_EOF
+create_xray_lite_service() {
+    cat > /etc/init.d/xray-lite <<SERVICE_EOF
 #!/sbin/openrc-run
-name="mihomo"
-description="Mihomo-core service"
-command="$MIHOMO_BIN"
-command_args="-d $MIHOMO_CONF_DIR"
+name="xray-lite"
+description="Xray-Lite-core service"
+command="$XRAY_LITE_BIN"
+command_args="--config $XRAY_LITE_CONF"
 command_background="yes"
-pidfile="$MIHOMO_PID"
+pidfile="$XRAY_LITE_PID"
 depend() {
     need net
     after firewall
 }
 SERVICE_EOF
-    chmod 755 /etc/init.d/mihomo
+    chmod 755 /etc/init.d/xray-lite
 }
 
 create_rysh_service() {
@@ -607,7 +604,7 @@ description="rysh policy service"
 depend() {
     need net
     after firewall
-    before mihomo
+    before xray-lite
 }
 start() {
     ebegin "Applying rysh policy"
@@ -689,19 +686,19 @@ detect_environment() {
     detect_init_system
 }
 
-install_mihomo() {
+install_xray_lite() {
     require_root
     self_install
     ensure_deps || return 1
-    arch=$(mihomo_arch)
+    arch=$(xray_lite_arch)
     [ -n "$arch" ] || die "不支持的 CPU 架构: $(uname -m)"
     ensure_dirs
 
-    if [ -x "$MIHOMO_BIN" ]; then
-        cur=$("$MIHOMO_BIN" version 2>/dev/null | head -n 1)
-        msg "当前 Mihomo: $cur"
+    if [ -x "$XRAY_LITE_BIN" ]; then
+        cur=$("$XRAY_LITE_BIN" --version 2>/dev/null | head -n 1)
+        msg "当前 Xray-Lite: $cur"
         if [ "${RYSH_ASSUME_YES:-0}" != "1" ]; then
-            printf '是否更新到最新版本? [y/N]: '
+            printf '是否更新到最新稳定版? [y/N]: '
             read -r ans 2>/dev/null || ans=""
             case "$ans" in
                 y|Y|yes|YES) ;;
@@ -711,137 +708,149 @@ install_mihomo() {
     fi
 
     tmp=$(mktemp -d 2>/dev/null) || die "无法创建临时目录"
-    expected_sha=""
-    if [ -n "${RYSH_MIHOMO_URL:-}" ]; then
-        url="$RYSH_MIHOMO_URL"
-    else
-        release_json="$tmp/release.json"
-        if ! download "https://api.github.com/repos/MetaCubeX/mihomo/releases/latest" "$release_json"; then
-            rm -rf "$tmp"
-            die "读取 Mihomo 最新 Release 失败"
-        fi
-        asset=$(jq -r --arg a "$arch" '[.assets[] | select(.name | test("^mihomo-linux-" + $a + "(-compatible)?-.*[.]gz$"))] | (map(select(.name | contains("-compatible-"))) + map(select(.name | (contains("-compatible-") | not)))) | .[0].browser_download_url // empty' "$release_json")
-        [ -n "$asset" ] || { rm -rf "$tmp"; die "最新 Release 中没有架构 $arch 的 gzip 资产"; }
-        expected_sha=$(jq -r --arg a "$arch" '[.assets[] | select(.name | test("^mihomo-linux-" + $a + "(-compatible)?-.*[.]gz$"))] | (map(select(.name | contains("-compatible-"))) + map(select(.name | (contains("-compatible-") | not)))) | .[0].digest // empty | sub("^sha256:"; "")' "$release_json")
-        [ -n "$expected_sha" ] || { rm -rf "$tmp"; die "Release is missing the asset SHA-256 digest"; }
-        url="$asset"
-        if [ -n "$DOWNLOAD_PROXY" ]; then
-            proxy="${DOWNLOAD_PROXY%/}"
-            url="$proxy/$url"
-        fi
-    fi
-    msg "下载 Mihomo: $url"
-    if ! download "$url" "$tmp/mihomo.gz"; then
+    release_json="$tmp/release.json"
+    if ! download "https://api.github.com/repos/undead-undead/xray-lite/releases?per_page=100" "$release_json"; then
         rm -rf "$tmp"
-        die "下载失败，可在全局设置中配置下载代理"
+        die "读取 Xray-Lite 稳定版 Release 失败"
     fi
-    if [ -n "$expected_sha" ]; then
-        actual_sha=$(openssl dgst -sha256 "$tmp/mihomo.gz" | awk '{print $NF}')
-        [ "$actual_sha" = "$expected_sha" ] || { rm -rf "$tmp"; die "Mihomo download SHA-256 verification failed"; }
-    fi
-    if ! gzip -dc "$tmp/mihomo.gz" > "$tmp/mihomo"; then
+    stable_release=$(jq -c '[.[] | select(.tag_name | endswith("-stable"))] | sort_by(.published_at) | last // empty' "$release_json")
+    [ -n "$stable_release" ] || { rm -rf "$tmp"; die "未找到 Xray-Lite 稳定版 Release"; }
+    printf '%s' "$stable_release" > "$tmp/stable-release.json"
+    release_json="$tmp/stable-release.json"
+    binary_asset="vless-server-linux-$arch"
+    keygen_asset="keygen-linux-$arch"
+    binary_url=$(jq -r --arg n "$binary_asset" '.assets[] | select(.name == $n) | .browser_download_url' "$release_json" | head -n 1)
+    binary_sha=$(jq -r --arg n "$binary_asset" '.assets[] | select(.name == $n) | .digest | sub("^sha256:"; "")' "$release_json" | head -n 1)
+    keygen_url=$(jq -r --arg n "$keygen_asset" '.assets[] | select(.name == $n) | .browser_download_url' "$release_json" | head -n 1)
+    keygen_sha=$(jq -r --arg n "$keygen_asset" '.assets[] | select(.name == $n) | .digest | sub("^sha256:"; "")' "$release_json" | head -n 1)
+    [ -n "$binary_url" ] && [ -n "$binary_sha" ] && [ -n "$keygen_url" ] && [ -n "$keygen_sha" ] || {
         rm -rf "$tmp"
-        die "解压失败"
+        die "Release 缺少 $arch 服务端或密钥生成器及 SHA-256 摘要"
+    }
+    if [ -n "$DOWNLOAD_PROXY" ]; then
+        proxy="${DOWNLOAD_PROXY%/}"
+        binary_url="$proxy/$binary_url"
+        keygen_url="$proxy/$keygen_url"
     fi
-    [ -f "$tmp/mihomo" ] || {
+    download "$binary_url" "$tmp/vless-server" && download "$keygen_url" "$tmp/keygen" || {
         rm -rf "$tmp"
-        die "压缩包中未找到 mihomo 可执行文件"
+        die "下载 Xray-Lite 服务端或 keygen 失败"
+    }
+    printf '%s  %s\n' "$binary_sha" "$tmp/vless-server" | sha256sum -c - >/dev/null 2>&1 || {
+        rm -rf "$tmp"
+        die "Xray-Lite 服务端 SHA-256 校验失败"
+    }
+    printf '%s  %s\n' "$keygen_sha" "$tmp/keygen" | sha256sum -c - >/dev/null 2>&1 || {
+        rm -rf "$tmp"
+        die "Xray-Lite keygen SHA-256 校验失败"
     }
 
-    candidate="$MIHOMO_BIN.new.$$"
-    if ! cp "$tmp/mihomo" "$candidate" || ! chmod 755 "$candidate"; then
+    candidate="$XRAY_LITE_BIN.new.$$"
+    keygen_candidate="$XRAY_LITE_KEYGEN.new.$$"
+    if ! cp "$tmp/vless-server" "$candidate" || ! cp "$tmp/keygen" "$keygen_candidate" || ! chmod 755 "$candidate" "$keygen_candidate"; then
         rm -f "$candidate"
+        rm -f "$keygen_candidate"
         rm -rf "$tmp"
-        die "准备新版本 Mihomo 失败"
+        die "准备新版本 Xray-Lite 失败"
     fi
-    if [ -x "$MIHOMO_BIN" ]; then
-        cp "$MIHOMO_BIN" "$MIHOMO_BIN.bak" 2>/dev/null || true
+    if [ -x "$XRAY_LITE_BIN" ]; then
+        cp "$XRAY_LITE_BIN" "$XRAY_LITE_BIN.bak" 2>/dev/null || true
     fi
-    mihomo_stop update
-    if ! mv -f "$candidate" "$MIHOMO_BIN"; then
-        rm -f "$candidate"
-        [ -x "$MIHOMO_BIN.bak" ] && mv "$MIHOMO_BIN.bak" "$MIHOMO_BIN"
-        mihomo_start
+    if [ -x "$XRAY_LITE_KEYGEN" ]; then
+        cp "$XRAY_LITE_KEYGEN" "$XRAY_LITE_KEYGEN.bak" 2>/dev/null || true
+    fi
+    xray_lite_stop update
+    if ! mv -f "$candidate" "$XRAY_LITE_BIN" || ! mv -f "$keygen_candidate" "$XRAY_LITE_KEYGEN"; then
+        rm -f "$candidate" "$keygen_candidate"
+        [ -x "$XRAY_LITE_BIN.bak" ] && mv "$XRAY_LITE_BIN.bak" "$XRAY_LITE_BIN"
+        [ -x "$XRAY_LITE_KEYGEN.bak" ] && mv "$XRAY_LITE_KEYGEN.bak" "$XRAY_LITE_KEYGEN"
+        xray_lite_start
         rm -rf "$tmp"
-        die "安装 mihomo 失败"
+        die "安装 Xray-Lite 失败"
     fi
-    [ -f "$tmp/geoip.dat" ] && cp "$tmp/geoip.dat" "$MIHOMO_ASSET_DIR/geoip.dat"
-    [ -f "$tmp/geosite.dat" ] && cp "$tmp/geosite.dat" "$MIHOMO_ASSET_DIR/geosite.dat"
     rm -rf "$tmp"
 
-    if ! "$MIHOMO_BIN" version >/dev/null 2>&1; then
-        if [ -x "$MIHOMO_BIN.bak" ]; then
-            restore="$MIHOMO_BIN.restore.$$"
-            if cp "$MIHOMO_BIN.bak" "$restore" && chmod 755 "$restore"; then
-                mv -f "$restore" "$MIHOMO_BIN"
+    if ! "$XRAY_LITE_BIN" --version >/dev/null 2>&1; then
+        if [ -x "$XRAY_LITE_BIN.bak" ]; then
+            restore="$XRAY_LITE_BIN.restore.$$"
+            if cp "$XRAY_LITE_BIN.bak" "$restore" && chmod 755 "$restore"; then
+                mv -f "$restore" "$XRAY_LITE_BIN"
             else
                 rm -f "$restore"
-                err "恢复旧版 Mihomo 失败，备份仍保留在 $MIHOMO_BIN.bak"
+                err "恢复旧版 Xray-Lite 失败，备份仍保留在 $XRAY_LITE_BIN.bak"
             fi
-            mihomo_start
+            xray_lite_start
         fi
-        die "Mihomo 无法运行，可能是架构不匹配"
+        die "Xray-Lite 无法运行，可能是架构不匹配"
     fi
 
-    register_services
-    mkdir -p "$MIHOMO_LOG_DIR"
+    mkdir -p "$XRAY_LITE_LOG_DIR"
 
-    if [ -f "$MIHOMO_CONF" ] && [ ! -f "$MANAGED_MARK" ]; then
-        cp "$MIHOMO_CONF" "$MIHOMO_CONF.pre-rysh.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
-        warn "检测到已有 Mihomo 配置，已备份，rysh 接管后将重新生成"
+    if [ -f "$XRAY_LITE_CONF" ] && [ ! -f "$MANAGED_MARK" ]; then
+        cp "$XRAY_LITE_CONF" "$XRAY_LITE_CONF.pre-rysh.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
+        warn "检测到已有 Xray-Lite 配置，已备份，rysh 接管后将重新生成"
     fi
     touch "$MANAGED_MARK"
 
-    if [ ! -f "$MIHOMO_CONF" ] || ! validate_config "$MIHOMO_CONF"; then
-        [ -f "$MIHOMO_CONF" ] && warn "现有配置校验失败，尝试重新生成"
-        tmp_cfg="$MIHOMO_CONF.tmp.$$.json"
+    if [ ! -f "$XRAY_LITE_CONF" ] || ! validate_config "$XRAY_LITE_CONF"; then
+        [ -f "$XRAY_LITE_CONF" ] && warn "现有配置校验失败，尝试重新生成"
+        tmp_cfg="$XRAY_LITE_CONF.tmp.$$.json"
         gen_config > "$tmp_cfg" || {
             rm -f "$tmp_cfg"
             die "生成默认配置失败"
         }
         if ! validate_config_verbose "$tmp_cfg"; then
             rm -f "$tmp_cfg"
-            die "Mihomo 配置校验失败，请查看 $MIHOMO_LOG_DIR/error.log"
+            die "Xray-Lite 配置 JSON 校验失败"
         fi
         chmod 600 "$tmp_cfg"
-        if ! mv "$tmp_cfg" "$MIHOMO_CONF"; then
+        if ! mv "$tmp_cfg" "$XRAY_LITE_CONF"; then
             rm -f "$tmp_cfg"
-            die "写入 Mihomo 配置失败"
+            die "写入 Xray-Lite 配置失败"
         fi
     fi
 
-    if container_environment; then
-        rm -f "$SUPERVISOR_PAUSE_FILE" "$SUPERVISOR_STOP_FILE"
-        mihomo_start
-        if ! wait_mihomo_start; then
-            err "容器内 Mihomo 启动失败，请查看 $MIHOMO_LOG_DIR/error.log"
-            return 1
-        fi
-        [ -n "$(node_ids)" ] && apply_tc_all
-        ok "容器内 Mihomo 安装完成并由 supervisor 接管: $("$MIHOMO_BIN" version 2>/dev/null | head -n 1)"
+    if ! has_enabled_nodes; then
+        ok "Xray-Lite 核心已安装。创建首个 Reality 节点后会生成配置并注册服务"
         return 0
     fi
 
-    mihomo_start
-    if ! wait_mihomo_start; then
-        err "Mihomo 启动失败，请查看 $MIHOMO_LOG_DIR/error.log"
+    register_services
+
+    if container_environment; then
+        rm -f "$SUPERVISOR_PAUSE_FILE" "$SUPERVISOR_STOP_FILE"
+        xray_lite_start
+        if ! wait_xray_lite_start; then
+            err "容器内 Xray-Lite 启动失败，请运行 rysh status 查看服务日志"
+            return 1
+        fi
+        rebuild_traffic_rules
+        [ -n "$(node_ids)" ] && apply_tc_all
+        ok "容器内 Xray-Lite 安装完成并由 supervisor 接管: $("$XRAY_LITE_BIN" --version 2>/dev/null | head -n 1)"
+        return 0
+    fi
+
+    xray_lite_start
+    if ! wait_xray_lite_start; then
+        err "Xray-Lite 启动失败，请运行 rysh status 查看服务日志"
         return 1
     fi
+    rebuild_traffic_rules
     install_cron
     [ -n "$(node_ids)" ] && apply_tc_all
-    ok "Mihomo 安装完成: $("$MIHOMO_BIN" version 2>/dev/null | head -n 1)"
+    ok "Xray-Lite 安装完成: $("$XRAY_LITE_BIN" --version 2>/dev/null | head -n 1)"
 }
 
 create_systemd_services() {
-    cat > /etc/systemd/system/mihomo.service <<SERVICE_EOF
+    cat > /etc/systemd/system/xray-lite.service <<SERVICE_EOF
 [Unit]
-Description=Mihomo-core service
+Description=Xray-Lite-core service
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=$MIHOMO_BIN -d $MIHOMO_CONF_DIR
+ExecStart=$XRAY_LITE_BIN --config $XRAY_LITE_CONF
 Restart=on-failure
 RestartSec=5s
 
@@ -852,7 +861,7 @@ SERVICE_EOF
 [Unit]
 Description=rysh network policy
 After=network-online.target
-Before=mihomo.service
+Before=xray-lite.service
 
 [Service]
 Type=oneshot
@@ -866,21 +875,21 @@ SERVICE_EOF
 }
 
 create_sysv_services() {
-    cat > /etc/init.d/mihomo <<SERVICE_EOF
+    cat > /etc/init.d/xray-lite <<SERVICE_EOF
 #!/bin/sh
 ### BEGIN INIT INFO
-# Provides:          mihomo
+# Provides:          xray-lite
 # Required-Start:    \$network \$remote_fs
 # Required-Stop:     \$network \$remote_fs
 # Default-Start:     2 3 4 5
 # Default-Stop:      0 1 6
-# Short-Description: Mihomo-core service
+# Short-Description: Xray-Lite-core service
 ### END INIT INFO
 
-DAEMON="$MIHOMO_BIN"
-CONFIG="$MIHOMO_CONF"
-PIDFILE="$MIHOMO_PID"
-LOGFILE="$MIHOMO_LOG_DIR/stdout.log"
+DAEMON="$XRAY_LITE_BIN"
+CONFIG="$XRAY_LITE_CONF"
+PIDFILE="$XRAY_LITE_PID"
+LOGFILE="$XRAY_LITE_LOG_DIR/stdout.log"
 
 is_running() {
     [ -s "\$PIDFILE" ] && kill -0 "\$(cat "\$PIDFILE")" 2>/dev/null
@@ -888,11 +897,11 @@ is_running() {
 
 start_service() {
     if is_running; then
-        echo "mihomo is already running"
+        echo "xray-lite is already running"
         return 0
     fi
     [ -x "\$DAEMON" ] || {
-        echo "mihomo binary not found" >&2
+        echo "xray-lite binary not found" >&2
         return 1
     }
     if command -v start-stop-daemon >/dev/null 2>&1; then
@@ -900,7 +909,7 @@ start_service() {
             --pidfile "\$PIDFILE" --exec "\$DAEMON" -- -d "\${CONFIG%/*}"
     else
         mkdir -p "\$(dirname "\$LOGFILE")" 2>/dev/null || true
-        nohup "\$DAEMON" -d "\${CONFIG%/*}" >>"\$LOGFILE" 2>&1 &
+        nohup "\$DAEMON" --config "\$CONFIG" >>"\$LOGFILE" 2>&1 &
         echo "\$!" > "\$PIDFILE"
     fi
     sleep 1
@@ -928,10 +937,10 @@ case "\${1:-}" in
     restart) stop_service; start_service ;;
     status)
         if is_running; then
-            echo "mihomo is running"
+            echo "xray-lite is running"
             exit 0
         fi
-        echo "mihomo is stopped"
+        echo "xray-lite is stopped"
         exit 3
         ;;
     *) echo "Usage: \$0 {start|stop|restart|status}" >&2; exit 2 ;;
@@ -976,15 +985,15 @@ case "\${1:-}" in
     *) echo "Usage: \$0 {start|stop|restart|status}" >&2; exit 2 ;;
 esac
 SERVICE_EOF
-    chmod 755 /etc/init.d/mihomo /etc/init.d/rysh
+    chmod 755 /etc/init.d/xray-lite /etc/init.d/rysh
 }
 
 create_runit_services() {
-    mkdir -p /etc/sv/mihomo /etc/sv/rysh "$MIHOMO_LOG_DIR"
-    cat > /etc/sv/mihomo/run <<SERVICE_EOF
+    mkdir -p /etc/sv/xray-lite /etc/sv/rysh "$XRAY_LITE_LOG_DIR"
+    cat > /etc/sv/xray-lite/run <<SERVICE_EOF
 #!/bin/sh
 exec 2>&1
-exec "$MIHOMO_BIN" -d "$MIHOMO_CONF_DIR" >>"$MIHOMO_LOG_DIR/stdout.log"
+exec "$XRAY_LITE_BIN" --config "$XRAY_LITE_CONF" >>"$XRAY_LITE_LOG_DIR/stdout.log"
 SERVICE_EOF
     cat > /etc/sv/rysh/run <<SERVICE_EOF
 #!/bin/sh
@@ -996,8 +1005,8 @@ SERVICE_EOF
 #!/bin/sh
 "$RYSH_BIN" clear --quiet >/dev/null 2>&1 || true
 SERVICE_EOF
-    chmod 755 /etc/sv/mihomo/run /etc/sv/rysh/run /etc/sv/rysh/finish
-    rm -f /etc/sv/mihomo/down /etc/sv/rysh/down
+    chmod 755 /etc/sv/xray-lite/run /etc/sv/rysh/run /etc/sv/rysh/finish
+    rm -f /etc/sv/xray-lite/down /etc/sv/rysh/down
 
     runit_service_dir=""
     for runit_service_dir in /var/service /service /run/runit/service; do
@@ -1006,22 +1015,22 @@ SERVICE_EOF
     done
     [ -n "$runit_service_dir" ] || runit_service_dir="/var/service"
     mkdir -p "$runit_service_dir"
-    ln -sfn /etc/sv/mihomo "$runit_service_dir/mihomo" 2>/dev/null || true
+    ln -sfn /etc/sv/xray-lite "$runit_service_dir/xray-lite" 2>/dev/null || true
     ln -sfn /etc/sv/rysh "$runit_service_dir/rysh" 2>/dev/null || true
 }
 
 register_services() {
     case "$INIT_SYSTEM" in
         openrc)
-            create_mihomo_service
+            create_xray_lite_service
             create_rysh_service
-            rc-update add mihomo default >/dev/null 2>&1 || true
+            rc-update add xray-lite default >/dev/null 2>&1 || true
             rc-update add rysh default >/dev/null 2>&1 || true
             ;;
         systemd)
             create_systemd_services
             systemctl daemon-reload
-            systemctl enable rysh.service mihomo.service >/dev/null 2>&1 || true
+            systemctl enable rysh.service xray-lite.service >/dev/null 2>&1 || true
             ;;
         runit)
             create_runit_services
@@ -1029,12 +1038,12 @@ register_services() {
         sysv)
             create_sysv_services
             if need_cmd update-rc.d; then
-                update-rc.d mihomo defaults >/dev/null 2>&1 || true
+                update-rc.d xray-lite defaults >/dev/null 2>&1 || true
                 update-rc.d rysh defaults >/dev/null 2>&1 || true
             elif need_cmd chkconfig; then
-                chkconfig --add mihomo >/dev/null 2>&1 || true
+                chkconfig --add xray-lite >/dev/null 2>&1 || true
                 chkconfig --add rysh >/dev/null 2>&1 || true
-                chkconfig mihomo on >/dev/null 2>&1 || true
+                chkconfig xray-lite on >/dev/null 2>&1 || true
                 chkconfig rysh on >/dev/null 2>&1 || true
             fi
             ;;
@@ -1045,86 +1054,88 @@ register_services() {
 }
 
 validate_config() {
-    [ -x "$MIHOMO_BIN" ] || return 1
-    "$MIHOMO_BIN" -t -f "$1" >/dev/null 2>&1 && return 0
-    "$MIHOMO_BIN" check -f "$1" >/dev/null 2>&1 && return 0
-    return 1
+    need_cmd jq || return 1
+    jq -e 'type == "object" and (.inbounds | type == "array") and (.outbounds | type == "array") and all(.inbounds[]; .protocol == "vless" and .streamSettings.security == "reality")' "$1" >/dev/null 2>&1
 }
 
 validate_config_verbose() {
-    [ -x "$MIHOMO_BIN" ] || return 1
-    out=$("$MIHOMO_BIN" -t -f "$1" 2>&1) && return 0
-    printf '%s\n' "$out" | grep -Ev '^(Mihomo |A unified platform|$)' >&2
-    return 1
+    validate_config "$1" || {
+        printf 'Xray-Lite 配置 JSON 结构无效或包含非 VLESS Reality 入站\n' >&2
+        return 1
+    }
 }
 
-mihomo_start() {
+xray_lite_start() {
+    has_enabled_nodes || {
+        warn "没有启用的 Reality 节点，Xray-Lite 服务保持停止"
+        return 1
+    }
     rm -f "$SUPERVISOR_PAUSE_FILE"
     case "$INIT_SYSTEM" in
         systemd)
-            if [ -f /etc/systemd/system/mihomo.service ]; then
-                systemctl start mihomo.service
+            if [ -f /etc/systemd/system/xray-lite.service ]; then
+                systemctl start xray-lite.service
                 return $?
             fi
             ;;
         openrc)
-            if [ -x /etc/init.d/mihomo ]; then
-                rc-service mihomo start >/dev/null 2>&1
+            if [ -x /etc/init.d/xray-lite ]; then
+                rc-service xray-lite start >/dev/null 2>&1
                 return $?
             fi
             ;;
         runit)
-            if [ -d /etc/sv/mihomo ]; then
-                rm -f /etc/sv/mihomo/down "$SUPERVISOR_STOP_FILE"
-                sv start /etc/sv/mihomo >/dev/null 2>&1
+            if [ -d /etc/sv/xray-lite ]; then
+                rm -f /etc/sv/xray-lite/down "$SUPERVISOR_STOP_FILE"
+                sv start /etc/sv/xray-lite >/dev/null 2>&1
                 return $?
             fi
             ;;
         sysv)
-            if [ -x /etc/init.d/mihomo ]; then
-                service mihomo start >/dev/null 2>&1
+            if [ -x /etc/init.d/xray-lite ]; then
+                service xray-lite start >/dev/null 2>&1
                 return $?
             fi
             ;;
     esac
 
-    if [ -f "$MIHOMO_PID" ] && kill -0 "$(cat "$MIHOMO_PID")" 2>/dev/null; then
+    if [ -f "$XRAY_LITE_PID" ] && kill -0 "$(cat "$XRAY_LITE_PID")" 2>/dev/null; then
         return 0
     fi
-    [ -x "$MIHOMO_BIN" ] || return 1
-    mkdir -p "$MIHOMO_LOG_DIR" 2>/dev/null || true
+    [ -x "$XRAY_LITE_BIN" ] || return 1
+    mkdir -p "$XRAY_LITE_LOG_DIR" 2>/dev/null || true
     if container_environment; then
         rm -f "$SUPERVISOR_STOP_FILE"
     fi
-    nohup "$MIHOMO_BIN" -d "$MIHOMO_CONF_DIR" >>"$MIHOMO_LOG_DIR/stdout.log" 2>&1 &
-    printf '%s' "$!" > "$MIHOMO_PID"
+    nohup "$XRAY_LITE_BIN" --config "$XRAY_LITE_CONF" >>"$XRAY_LITE_LOG_DIR/stdout.log" 2>&1 &
+    printf '%s' "$!" > "$XRAY_LITE_PID"
     return 0
 }
 
-mihomo_stop() {
+xray_lite_stop() {
     case "$INIT_SYSTEM" in
         systemd)
-            if [ -f /etc/systemd/system/mihomo.service ]; then
-                systemctl stop mihomo.service >/dev/null 2>&1 || true
+            if [ -f /etc/systemd/system/xray-lite.service ]; then
+                systemctl stop xray-lite.service >/dev/null 2>&1 || true
                 return 0
             fi
             ;;
         openrc)
-            if [ -x /etc/init.d/mihomo ]; then
-                rc-service mihomo stop >/dev/null 2>&1 || true
+            if [ -x /etc/init.d/xray-lite ]; then
+                rc-service xray-lite stop >/dev/null 2>&1 || true
                 return 0
             fi
             ;;
         runit)
-            if [ -d /etc/sv/mihomo ]; then
-                touch /etc/sv/mihomo/down
-                sv stop /etc/sv/mihomo >/dev/null 2>&1 || true
+            if [ -d /etc/sv/xray-lite ]; then
+                touch /etc/sv/xray-lite/down
+                sv stop /etc/sv/xray-lite >/dev/null 2>&1 || true
                 return 0
             fi
             ;;
         sysv)
-            if [ -x /etc/init.d/mihomo ]; then
-                service mihomo stop >/dev/null 2>&1 || true
+            if [ -x /etc/init.d/xray-lite ]; then
+                service xray-lite stop >/dev/null 2>&1 || true
                 return 0
             fi
             ;;
@@ -1133,8 +1144,8 @@ mihomo_stop() {
     if container_environment && [ "${1:-}" != "shutdown" ]; then
         touch "$SUPERVISOR_PAUSE_FILE"
     fi
-    if [ -f "$MIHOMO_PID" ]; then
-        pid=$(cat "$MIHOMO_PID" 2>/dev/null || true)
+    if [ -f "$XRAY_LITE_PID" ]; then
+        pid=$(cat "$XRAY_LITE_PID" 2>/dev/null || true)
         if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
             kill "$pid" 2>/dev/null || true
             i=0
@@ -1146,59 +1157,59 @@ mihomo_stop() {
                 kill -9 "$pid" 2>/dev/null || true
             fi
         fi
-        rm -f "$MIHOMO_PID"
+        rm -f "$XRAY_LITE_PID"
     fi
     return 0
 }
 
-mihomo_restart() {
-    mihomo_stop || return 1
+xray_lite_restart() {
+    xray_lite_stop || return 1
     sleep 1
-    mihomo_start
+    xray_lite_start
 }
 
-mihomo_running() {
+xray_lite_running() {
     case "$INIT_SYSTEM" in
         systemd)
-            if [ -f /etc/systemd/system/mihomo.service ]; then
-                systemctl is-active --quiet mihomo.service
+            if [ -f /etc/systemd/system/xray-lite.service ]; then
+                systemctl is-active --quiet xray-lite.service
                 return $?
             fi
             ;;
         openrc)
-            if [ -x /etc/init.d/mihomo ]; then
-                rc-service mihomo status >/dev/null 2>&1
+            if [ -x /etc/init.d/xray-lite ]; then
+                rc-service xray-lite status >/dev/null 2>&1
                 return $?
             fi
             ;;
         runit)
-            if [ -d /etc/sv/mihomo ]; then
-                sv status /etc/sv/mihomo 2>/dev/null | grep -q '^run:'
+            if [ -d /etc/sv/xray-lite ]; then
+                sv status /etc/sv/xray-lite 2>/dev/null | grep -q '^run:'
                 return $?
             fi
             ;;
         sysv)
-            if [ -x /etc/init.d/mihomo ]; then
-                service mihomo status >/dev/null 2>&1
+            if [ -x /etc/init.d/xray-lite ]; then
+                service xray-lite status >/dev/null 2>&1
                 return $?
             fi
             ;;
     esac
-    [ -f "$MIHOMO_PID" ] && kill -0 "$(cat "$MIHOMO_PID")" 2>/dev/null
+    [ -f "$XRAY_LITE_PID" ] && kill -0 "$(cat "$XRAY_LITE_PID")" 2>/dev/null
 }
 
-wait_mihomo_start() {
+wait_xray_lite_start() {
     i=0
     while [ "$i" -lt 5 ]; do
-        mihomo_running && return 0
+        xray_lite_running && return 0
         sleep 1
         i=$((i + 1))
     done
     return 1
 }
 
-mihomo_status_text() {
-    if mihomo_running; then
+xray_lite_status_text() {
+    if xray_lite_running; then
         printf '运行中'
     else
         printf '未运行'
@@ -1215,6 +1226,14 @@ node_ids() {
         esac
         printf '%s\n' "$b"
     done | sort -n
+}
+
+has_enabled_nodes() {
+    for id in $(node_ids); do
+        load_node "$id" || continue
+        [ "$N_PROTO" = "vless" ] && [ "$N_ENABLED" = "1" ] && return 0
+    done
+    return 1
 }
 
 next_id() {
@@ -1275,7 +1294,6 @@ load_node() {
     N_ENABLED="1"
     N_CREATED=""
     N_EXPIRES="0"
-    N_QUOTA_GB="0"
     N_RATE_MBPS="0"
     N_REMARK=""
     N_OUT_MODE="inherit"
@@ -1296,7 +1314,6 @@ load_node() {
     N_PUBLIC_PORT=${N_PUBLIC_PORT:-$N_PORT}
     N_ENABLED=${N_ENABLED:-1}
     N_EXPIRES=${N_EXPIRES:-0}
-    N_QUOTA_GB=${N_QUOTA_GB:-0}
     N_RATE_MBPS=${N_RATE_MBPS:-0}
     N_FLOW=${N_FLOW:-}
     N_FP=${N_FP:-chrome}
@@ -1308,7 +1325,7 @@ load_node() {
     N_SOCKS_USER=${N_SOCKS_USER:-n$N_ID}
     N_SOCKS_PASS=${N_SOCKS_PASS:-}
     N_SOCKS_UDP_IP=${N_SOCKS_UDP_IP:-}
-    case "$N_PROTO" in vless|shadowsocks|socks5) ;; *) N_PROTO="vless" ;; esac
+    [ "$N_PROTO" = "vless" ] || return 1
     case "$N_OUT_MODE" in
         inherit|direct|custom) ;;
         *) N_OUT_MODE="inherit" ;;
@@ -1344,7 +1361,6 @@ save_node() {
         printf "N_ENABLED='%s'\n" "$N_ENABLED"
         printf "N_CREATED='%s'\n" "$N_CREATED"
         printf "N_EXPIRES='%s'\n" "$N_EXPIRES"
-        printf "N_QUOTA_GB='%s'\n" "$N_QUOTA_GB"
         printf "N_RATE_MBPS='%s'\n" "$N_RATE_MBPS"
         printf "N_REMARK='%s'\n" "$(sanitize_text "$N_REMARK")"
         printf "N_OUT_MODE='%s'\n" "${N_OUT_MODE:-inherit}"
@@ -1368,7 +1384,7 @@ load_state() {
     S_MONTH_DOWN="0"
     S_LAST_UP="0"
     S_LAST_DOWN="0"
-    S_MIHOMO_GEN=""
+    S_XRAY_LITE_GEN=""
     S_HAS_BASELINE="0"
     S_LEGACY_STATE="0"
     S_BLOCK_REASON=""
@@ -1382,7 +1398,7 @@ load_state() {
     S_MONTH_DOWN=${S_MONTH_DOWN:-0}
     S_LAST_UP=${S_LAST_UP:-0}
     S_LAST_DOWN=${S_LAST_DOWN:-0}
-    S_MIHOMO_GEN=${S_MIHOMO_GEN:-}
+    S_XRAY_LITE_GEN=${S_XRAY_LITE_GEN:-}
     S_HAS_BASELINE=${S_HAS_BASELINE:-0}
     S_LEGACY_STATE=${S_LEGACY_STATE:-0}
     S_BLOCK_REASON=${S_BLOCK_REASON:-}
@@ -1399,7 +1415,7 @@ save_state() {
         printf "S_MONTH_DOWN='%s'\n" "$S_MONTH_DOWN"
         printf "S_LAST_UP='%s'\n" "$S_LAST_UP"
         printf "S_LAST_DOWN='%s'\n" "$S_LAST_DOWN"
-        printf "S_MIHOMO_GEN='%s'\n" "$S_MIHOMO_GEN"
+        printf "S_XRAY_LITE_GEN='%s'\n" "$S_XRAY_LITE_GEN"
         printf "S_HAS_BASELINE='%s'\n" "$S_HAS_BASELINE"
         printf "S_LEGACY_STATE='%s'\n" "$S_LEGACY_STATE"
         printf "S_BLOCK_REASON='%s'\n" "$(sanitize_text "$S_BLOCK_REASON")"
@@ -1506,7 +1522,6 @@ validate_new_port() {
     is_uint "$p" || return 1
     p=$(to_int "$p")
     [ "$p" -ge 1 ] && [ "$p" -le 65535 ] || return 1
-    [ "$p" -eq "$API_PORT" ] && return 1
     node_port_used "$p" "" && return 1
     port_listening "$p" && return 1
     return 0
@@ -1518,7 +1533,6 @@ validate_change_port() {
     is_uint "$p" || return 1
     p=$(to_int "$p")
     [ "$p" -ge 1 ] && [ "$p" -le 65535 ] || return 1
-    [ "$p" -eq "$API_PORT" ] && return 1
     node_port_used "$p" "$id" && return 1
     old=$(node_get_field "$id" N_PORT)
     [ "$p" = "$old" ] && return 0
@@ -1530,7 +1544,6 @@ is_port_free() {
     p="$1"
     is_uint "$p" || return 1
     p=$(to_int "$p")
-    [ "$p" -eq "$API_PORT" ] && return 1
     node_port_used "$p" "" && return 1
     port_listening "$p" && return 1
     return 0
@@ -1560,13 +1573,6 @@ random_port() {
 }
 
 gen_uuid() {
-    if [ -x "$MIHOMO_BIN" ]; then
-        u=$("$MIHOMO_BIN" uuid 2>/dev/null | tr -d '\r\n')
-        [ -n "$u" ] && {
-            printf '%s' "$u"
-            return 0
-        }
-    fi
     cat /proc/sys/kernel/random/uuid 2>/dev/null | tr -d '\r\n'
 }
 
@@ -1600,8 +1606,8 @@ gen_ss2022_password() {
 }
 
 gen_keys() {
-    [ -x "$MIHOMO_BIN" ] || return 1
-    out=$("$MIHOMO_BIN" generate reality-keypair 2>/dev/null)
+    [ -x "$XRAY_LITE_KEYGEN" ] || return 1
+    out=$("$XRAY_LITE_KEYGEN" 2>/dev/null)
     priv=$(printf '%s\n' "$out" | awk -F': *' 'tolower($1) ~ /private/ {print $2; exit}')
     pub=$(printf '%s\n' "$out" | awk -F': *' 'tolower($1) ~ /public/ {print $2; exit}')
     [ -n "$priv" ] && [ -n "$pub" ] || return 1
@@ -2055,9 +2061,9 @@ parse_outbound_any() {
     return 0
 }
 
-# 校验出口 JSON：去掉 tag 后写入临时配置进行 Mihomo 校验
+# 校验出口 JSON：去掉 tag 后写入临时配置进行 Xray-Lite 校验
 outbound_test_available() {
-    [ -x "$MIHOMO_BIN" ] && need_cmd jq
+    [ -x "$XRAY_LITE_BIN" ] && need_cmd jq
 }
 
 outbound_self_test() {
@@ -2066,7 +2072,7 @@ outbound_self_test() {
     outbound_test_available || return 0
     tagged=$(outbound_with_tag "$out_json" "rysh-out-test") || return 1
     [ -n "$tagged" ] || return 1
-    tmp="$MIHOMO_CONF_DIR/.outbound-test.$$.json"
+    tmp="$XRAY_LITE_CONF_DIR/.outbound-test.$$.json"
     {
         printf '{\n  "outbounds": [\n'
         printf '    {\n      "protocol": "freedom",\n      "tag": "direct"\n    },\n'
@@ -2076,11 +2082,11 @@ outbound_self_test() {
         rm -f "$tmp"
         return 1
     }
-    OUT_TEST_MSG=$("$MIHOMO_BIN" -t -f "$tmp" 2>&1)
+    OUT_TEST_MSG=$("$XRAY_LITE_BIN" -t -f "$tmp" 2>&1)
     status=$?
     rm -f "$tmp"
     [ "$status" -eq 0 ] && return 0
-    OUT_TEST_MSG=$(printf '%s\n' "$OUT_TEST_MSG" | grep -Ev '^(Mihomo |A unified platform|$)' | head -n 3)
+    OUT_TEST_MSG=$(printf '%s\n' "$OUT_TEST_MSG" | grep -Ev '^(Xray-Lite |A unified platform|$)' | head -n 3)
     return 1
 }
 
@@ -2169,57 +2175,28 @@ yaml_quote() {
     jq -Rn --arg value "$1" '$value'
 }
 
-gen_mihomo_config() {
+gen_xray_lite_config() {
     ensure_dirs
-    [ -s "$MIHOMO_SECRET_FILE" ] || (openssl rand -hex 24 > "$MIHOMO_SECRET_FILE" && chmod 600 "$MIHOMO_SECRET_FILE") || return 1
-    secret=$(cat "$MIHOMO_SECRET_FILE")
-    printf 'log-level: warning\nallow-lan: true\nbind-address: "*"\nmode: rule\nexternal-controller: 127.0.0.1:%s\nsecret: %s\n' "$API_PORT" "$(yaml_quote "$secret")"
-    printf 'profile:\n  store-selected: false\n  store-fake-ip: false\nlisteners:\n'
+    config=$(jq -cn --arg error "$XRAY_LITE_LOG_DIR/error.log" '{log:{level:"warn",error:$error},inbounds:[],outbounds:[{protocol:"freedom",tag:"direct"}],routing:{rules:[]}}') || return 1
     for id in $(node_ids); do
         load_node "$id" || continue
         [ "$N_ENABLED" = "1" ] || continue
-        printf '  - name: %s\n    type: %s\n    port: %s\n    listen: 0.0.0.0\n    udp: true\n' "$(yaml_quote "rysh-$id")" "$([ "$N_PROTO" = vless ] && printf vless || { [ "$N_PROTO" = shadowsocks ] && printf shadowsocks || printf socks; })" "$N_PORT"
-        case "$N_PROTO" in
-            vless)
-                printf '    users:\n      - username: %s\n        uuid: %s\n' "$(yaml_quote "n$id")" "$(yaml_quote "$N_UUID")"
-                [ -n "$N_FLOW" ] && printf '        flow: %s\n' "$(yaml_quote "$N_FLOW")"
-                printf '    reality-config:\n      dest: %s\n      private-key: %s\n      short-id:\n        - %s\n      server-names:\n        - %s\n' "$(yaml_quote "$N_DEST")" "$(yaml_quote "$N_PRIV")" "$(yaml_quote "$N_SID")" "$(yaml_quote "$N_SNI")"
-                ;;
-            shadowsocks)
-                printf '    cipher: %s\n    password: %s\n' "$(yaml_quote "$N_SS_METHOD")" "$(yaml_quote "$N_SS_PASSWORD")"
-                ;;
-            socks5)
-                printf '    users:\n      - username: %s\n        password: %s\n' "$(yaml_quote "$N_SOCKS_USER")" "$(yaml_quote "$N_SOCKS_PASS")"
-                ;;
-        esac
+        [ "$N_PROTO" = "vless" ] || continue
+        config=$(printf '%s' "$config" | jq \
+            --arg tag "rysh-$id" --arg uuid "$N_UUID" --arg flow "$N_FLOW" \
+            --arg dest "$N_DEST" --arg sni "$N_SNI" --arg private "$N_PRIV" \
+            --arg public "$N_PUB" --arg sid "$N_SID" --argjson port "$N_PORT" \
+            '.inbounds += [{tag:$tag,listen:"0.0.0.0",port:$port,protocol:"vless",settings:{clients:[{id:$uuid,flow:$flow,email:$tag}],decryption:"none"},streamSettings:{network:"tcp",security:"reality",realitySettings:{dest:$dest,serverNames:[$sni],privateKey:$private,publicKey:$public,shortIds:[$sid],fingerprint:"chrome"}}}]') || return 1
     done
-    printf 'proxies: []\nrules:\n'
-    for route_file in "$ROUTE_DIR"/*.routes; do
-        [ -f "$route_file" ] || continue
-        route_id=${route_file##*/}; route_id=${route_id%.routes}
-        while IFS="$(printf '\t')" read -r route_match route_target; do
-            [ -n "$route_match" ] && [ -n "$route_target" ] || continue
-            load_node "$route_id" || continue
-            [ "$N_ENABLED" = 1 ] || continue
-            case "$route_target" in direct) target=DIRECT ;; block) target=REJECT ;; node:*) target=DIRECT ;; link:*) target=DIRECT ;; *) continue ;; esac
-            case "$route_match" in
-                domain:*) kind=DOMAIN-SUFFIX; value=${route_match#domain:} ;;
-                full:*) kind=DOMAIN; value=${route_match#full:} ;;
-                keyword:*) kind=DOMAIN-KEYWORD; value=${route_match#keyword:} ;;
-                *) continue ;;
-            esac
-            printf '  - %s,%s,%s\n' "$kind" "$(yaml_quote "$value")" "$(yaml_quote "$target")"
-        done < "$route_file"
-    done
-    printf '  - MATCH,DIRECT\n'
+    printf '%s\n' "$config" | jq .
 }
 
 gen_config() {
-    gen_mihomo_config
+    gen_xray_lite_config
     return $?
-    # Retained below only as historical context; Mihomo consumes YAML, never Xray JSON.
+    # Retained below only as historical context; Xray-Lite consumes YAML, never Xray JSON.
     ensure_dirs
-    printf '{\n  "log": {\n    "loglevel": "warning",\n    "error": "%s"\n  },\n' "$MIHOMO_LOG_DIR/error.log"
+    printf '{\n  "log": {\n    "loglevel": "warning",\n    "error": "%s"\n  },\n' "$XRAY_LITE_LOG_DIR/error.log"
     cat <<'JSON_HEAD'
   "stats": {},
   "api": {
@@ -2431,59 +2408,111 @@ JSON_HEAD
 }
 
 apply_config() {
-    require_mihomo
+    require_xray_lite
     ensure_dirs
-    if [ -f "$MIHOMO_CONF" ] && [ ! -f "$MANAGED_MARK" ]; then
-        cp "$MIHOMO_CONF" "$MIHOMO_CONF.pre-rysh.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
+    if [ -f "$XRAY_LITE_CONF" ] && [ ! -f "$MANAGED_MARK" ]; then
+        cp "$XRAY_LITE_CONF" "$XRAY_LITE_CONF.pre-rysh.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
         warn "检测到非 rysh 管理的配置，已备份原文件"
     fi
     touch "$MANAGED_MARK"
-    tmp="$MIHOMO_CONF.tmp.$$.json"
+    tmp="$XRAY_LITE_CONF.tmp.$$.json"
     if ! gen_config > "$tmp"; then
         rm -f "$tmp"
         err "生成配置失败"
         return 1
     fi
     if ! validate_config_verbose "$tmp"; then
-        err "Mihomo 配置校验失败，已保留旧配置"
+        err "Xray-Lite 配置校验失败，已保留旧配置"
         rm -f "$tmp"
         return 1
     fi
-    [ -f "$MIHOMO_CONF" ] && cp "$MIHOMO_CONF" "$MIHOMO_CONF.bak" 2>/dev/null
-    if ! mv "$tmp" "$MIHOMO_CONF"; then
+    [ -f "$XRAY_LITE_CONF" ] && cp "$XRAY_LITE_CONF" "$XRAY_LITE_CONF.bak" 2>/dev/null
+    if ! mv "$tmp" "$XRAY_LITE_CONF"; then
         rm -f "$tmp"
-        err "写入 Mihomo 配置失败"
+        err "写入 Xray-Lite 配置失败"
         return 1
     fi
-    chmod 600 "$MIHOMO_CONF"
-    mihomo_restart
-    if ! wait_mihomo_start; then
-        if [ -f "$MIHOMO_CONF.bak" ]; then
-            cp "$MIHOMO_CONF.bak" "$MIHOMO_CONF"
-            mihomo_restart
-            wait_mihomo_start
+    chmod 600 "$XRAY_LITE_CONF"
+    if ! has_enabled_nodes; then
+        xray_lite_stop
+        case "$INIT_SYSTEM" in
+            systemd) systemctl disable xray-lite.service >/dev/null 2>&1 || true ;;
+            openrc) rc-update del xray-lite default >/dev/null 2>&1 || true ;;
+            runit) touch /etc/sv/xray-lite/down 2>/dev/null || true ;;
+            sysv)
+                if need_cmd update-rc.d; then update-rc.d -f xray-lite remove >/dev/null 2>&1 || true
+                elif need_cmd chkconfig; then chkconfig xray-lite off >/dev/null 2>&1 || true
+                fi
+                ;;
+        esac
+        rebuild_traffic_rules
+        ok "配置已应用，所有 Reality 节点均已禁用，Xray-Lite 已停止"
+        return 0
+    fi
+    register_services
+    xray_lite_restart
+    if ! wait_xray_lite_start; then
+        if [ -f "$XRAY_LITE_CONF.bak" ]; then
+            cp "$XRAY_LITE_CONF.bak" "$XRAY_LITE_CONF"
+            xray_lite_restart
+            wait_xray_lite_start
         fi
-        err "Mihomo 启动失败，已尝试恢复旧配置，请查看 $MIHOMO_LOG_DIR/error.log"
+        err "Xray-Lite 启动失败，已尝试恢复旧配置，请运行 rysh status 查看服务日志"
         return 1
     fi
-    ok "配置已应用，Mihomo 已重启"
+    ok "配置已应用，Xray-Lite 已重启"
     return 0
 }
 
-stats_query() {
-    [ -s "$MIHOMO_SECRET_FILE" ] || return 1
-    secret=$(cat "$MIHOMO_SECRET_FILE")
-    if need_cmd timeout; then
-        json=$(timeout 10 curl -fsS -H "Authorization: Bearer $secret" "$API_ADDR/connections") || return 1
-    else
-        json=$(curl -fsS --max-time 10 -H "Authorization: Bearer $secret" "$API_ADDR/connections") || return 1
+stats_rules_for_family() {
+    fw="$1"
+    in_chain="RYSH_XL_IN"
+    out_chain="RYSH_XL_OUT"
+    "$fw" -N "$in_chain" 2>/dev/null || :
+    "$fw" -N "$out_chain" 2>/dev/null || :
+    "$fw" -F "$in_chain" || return 1
+    "$fw" -F "$out_chain" || return 1
+    "$fw" -C INPUT -j "$in_chain" 2>/dev/null || "$fw" -I INPUT 1 -j "$in_chain" || return 1
+    "$fw" -C OUTPUT -j "$out_chain" 2>/dev/null || "$fw" -I OUTPUT 1 -j "$out_chain" || return 1
+    for id in $(node_ids); do
+        load_node "$id" || continue
+        [ "$N_ENABLED" = "1" ] && [ "$N_PROTO" = "vless" ] || continue
+        "$fw" -A "$in_chain" -p tcp --dport "$N_PORT" -m comment --comment "rysh-$id" -j RETURN || return 1
+        "$fw" -A "$out_chain" -p tcp --sport "$N_PORT" -m comment --comment "rysh-$id" -j RETURN || return 1
+    done
+}
+
+rebuild_traffic_rules() {
+    stats_rules_for_family iptables || return 1
+    if need_cmd ip6tables; then
+        stats_rules_for_family ip6tables || return 1
     fi
-    printf '%s' "$json" | jq -e . >/dev/null 2>&1 || return 1
+}
+
+ensure_traffic_rules() {
+    if ! iptables -n -L RYSH_XL_IN >/dev/null 2>&1; then
+        rebuild_traffic_rules
+    fi
+}
+
+read_traffic_counter() {
+    fw="$1"
+    chain="$2"
+    id="$3"
+    "$fw" -n -v -x -L "$chain" 2>/dev/null | awk -v tag="rysh-""$id" 'index($0, tag) { total += $2 } END { printf "%.0f", total }'
+}
+
+stats_query() {
+    ensure_traffic_rules || return 1
     stats='[]'
     for id in $(node_ids); do
         load_node "$id" || continue
-        up=$(printf '%s' "$json" | jq -r --arg tag "rysh-$id" '[.connections[]? | select(.metadata.inboundName==$tag) | .upload // 0] | add // 0')
-        down=$(printf '%s' "$json" | jq -r --arg tag "rysh-$id" '[.connections[]? | select(.metadata.inboundName==$tag) | .download // 0] | add // 0')
+        up=$(read_traffic_counter iptables RYSH_XL_IN "$id")
+        down=$(read_traffic_counter iptables RYSH_XL_OUT "$id")
+        if need_cmd ip6tables; then
+            up=$(add_bytes "$up" "$(read_traffic_counter ip6tables RYSH_XL_IN "$id")")
+            down=$(add_bytes "$down" "$(read_traffic_counter ip6tables RYSH_XL_OUT "$id")")
+        fi
         prefix=$(node_stats_prefix "$id") || continue
         stats=$(printf '%s' "$stats" | jq --arg u "${prefix}uplink" --arg d "${prefix}downlink" --argjson uv "$up" --argjson dv "$down" '. + [{name:$u,value:$uv},{name:$d,value:$dv}]')
     done
@@ -2505,11 +2534,7 @@ stats_user_baseline() {
 node_stats_prefix() {
     id="$1"
     load_node "$id" || return 1
-    if [ "$N_PROTO" = "socks5" ]; then
-        printf 'inbound>>>rysh-%s>>>traffic>>>' "$id"
-    else
-        printf 'user>>>n%s>>>traffic>>>' "$id"
-    fi
+    printf 'user>>>n%s>>>traffic>>>' "$id"
 }
 
 reset_user_baseline() {
@@ -2517,19 +2542,19 @@ reset_user_baseline() {
     baseline=$(stats_user_baseline "$uid") || return 1
     S_LAST_UP=${baseline%% *}
     S_LAST_DOWN=${baseline#* }
-    S_MIHOMO_GEN=$(mihomo_generation 2>/dev/null)
+    S_XRAY_LITE_GEN=$(xray_lite_generation 2>/dev/null)
     S_HAS_BASELINE="1"
     S_LEGACY_STATE="0"
 }
 
-mihomo_generation() {
-    pid=$(cat "$MIHOMO_PID" 2>/dev/null)
+xray_lite_generation() {
+    pid=$(cat "$XRAY_LITE_PID" 2>/dev/null)
     if ! is_uint "$pid" || ! kill -0 "$pid" 2>/dev/null; then
         pid=""
         if need_cmd pidof; then
-            pid=$(pidof mihomo 2>/dev/null | awk '{print $1}')
+            pid=$(pidof vless-server 2>/dev/null | awk '{print $1}')
         elif need_cmd pgrep; then
-            pid=$(pgrep -xo mihomo 2>/dev/null)
+            pid=$(pgrep -xo vless-server 2>/dev/null)
         fi
     fi
     is_uint "$pid" || return 1
@@ -2563,13 +2588,6 @@ stat_exists() {
     awk -v k="$k" '$1==k {found=1; exit} END{exit !found}' "$f" 2>/dev/null
 }
 
-quota_exceeded() {
-    [ -n "$N_QUOTA_GB" ] || return 1
-    [ "$S_MONTH" = "$(date +%Y-%m)" ] || return 1
-    used=$(month_used_bytes)
-    awk -v u="$used" -v q="$N_QUOTA_GB" 'BEGIN{if (q+0 <= 0) exit 1; exit !(u >= q*1073741824)}'
-}
-
 node_status() {
     now=$(date +%s)
     if [ "$N_ENABLED" != "1" ]; then
@@ -2578,10 +2596,6 @@ node_status() {
     fi
     if is_uint "$N_EXPIRES" && [ "$N_EXPIRES" -gt 0 ] && [ "$now" -ge "$N_EXPIRES" ]; then
         printf '已到期'
-        return
-    fi
-    if quota_exceeded; then
-        printf '超月限额'
         return
     fi
     if is_uint "$N_EXPIRES" && [ "$N_EXPIRES" -gt 0 ]; then
@@ -2598,24 +2612,9 @@ status_color() {
     case "$1" in
         正常) printf '%s' "$C_GREEN" ;;
         即将到期*) printf '%s' "$C_YELLOW" ;;
-        已禁用|已到期|超月限额) printf '%s' "$C_RED" ;;
+        已禁用|已到期) printf '%s' "$C_RED" ;;
         *) printf '%s' "$C_YELLOW" ;;
     esac
-}
-
-quota_progress() {
-    quota="$N_QUOTA_GB"
-    if is_zero_number "$quota"; then
-        printf '不限'
-        return
-    fi
-    used=$(month_used_bytes)
-    awk -v u="$used" -v q="$quota" 'BEGIN {
-        limit=q*1073741824
-        pct=(limit>0)?int((u*100)/limit):0
-        if(pct>100)pct=100
-        printf "%s / %s GB (%d%%)", sprintf("%.2f",u/1073741824),q,pct
-    }'
 }
 
 archive_month() {
@@ -2879,20 +2878,20 @@ monitor_run() {
     month=$(date +%Y-%m)
     stats_file=$(mktemp 2>/dev/null) || stats_file="$RYSH_DIR/.stats.$$"
     stats_ok=0
-    mihomo_gen_before=$(mihomo_generation 2>/dev/null)
-    mihomo_gen="$mihomo_gen_before"
-    if [ -x "$MIHOMO_BIN" ]; then
+    xray_lite_gen_before=$(xray_lite_generation 2>/dev/null)
+    xray_lite_gen="$xray_lite_gen_before"
+    if [ -x "$XRAY_LITE_BIN" ]; then
         if json=$(stats_query 0); then
-            mihomo_gen_after=$(mihomo_generation 2>/dev/null)
-            if [ -n "$mihomo_gen_before" ] && [ -n "$mihomo_gen_after" ] && [ "$mihomo_gen_before" != "$mihomo_gen_after" ]; then
+            xray_lite_gen_after=$(xray_lite_generation 2>/dev/null)
+            if [ -n "$xray_lite_gen_before" ] && [ -n "$xray_lite_gen_after" ] && [ "$xray_lite_gen_before" != "$xray_lite_gen_after" ]; then
                 if json=$(stats_query 0); then
-                    mihomo_gen=$(mihomo_generation 2>/dev/null)
-                    [ -n "$mihomo_gen" ] || mihomo_gen="$mihomo_gen_after"
+                    xray_lite_gen=$(xray_lite_generation 2>/dev/null)
+                    [ -n "$xray_lite_gen" ] || xray_lite_gen="$xray_lite_gen_after"
                     stats_ok=1
                 fi
             else
-                mihomo_gen="$mihomo_gen_after"
-                [ -n "$mihomo_gen" ] || mihomo_gen="$mihomo_gen_before"
+                xray_lite_gen="$xray_lite_gen_after"
+                [ -n "$xray_lite_gen" ] || xray_lite_gen="$xray_lite_gen_before"
                 stats_ok=1
             fi
             if [ "$stats_ok" -eq 1 ]; then
@@ -2928,7 +2927,7 @@ monitor_run() {
             if [ "$up_present" -eq 1 ]; then
                 up=$(get_stat "$stats_file" "$up_key")
                 if [ "$S_HAS_BASELINE" = "1" ]; then
-                    delta_up=$(counter_delta "$up" "$S_LAST_UP" "$S_MIHOMO_GEN" "$mihomo_gen")
+                    delta_up=$(counter_delta "$up" "$S_LAST_UP" "$S_XRAY_LITE_GEN" "$xray_lite_gen")
                 elif [ "$S_LEGACY_STATE" = "1" ]; then
                     delta_up=0
                 else
@@ -2938,7 +2937,7 @@ monitor_run() {
             if [ "$down_present" -eq 1 ]; then
                 down=$(get_stat "$stats_file" "$down_key")
                 if [ "$S_HAS_BASELINE" = "1" ]; then
-                    delta_down=$(counter_delta "$down" "$S_LAST_DOWN" "$S_MIHOMO_GEN" "$mihomo_gen")
+                    delta_down=$(counter_delta "$down" "$S_LAST_DOWN" "$S_XRAY_LITE_GEN" "$xray_lite_gen")
                 elif [ "$S_LEGACY_STATE" = "1" ]; then
                     delta_down=0
                 else
@@ -2948,7 +2947,7 @@ monitor_run() {
             if [ "$up_present" -eq 1 ] || [ "$down_present" -eq 1 ]; then
                 [ "$up_present" -eq 1 ] && S_LAST_UP=$(get_stat "$stats_file" "$up_key")
                 [ "$down_present" -eq 1 ] && S_LAST_DOWN=$(get_stat "$stats_file" "$down_key")
-                S_MIHOMO_GEN="$mihomo_gen"
+                S_XRAY_LITE_GEN="$xray_lite_gen"
                 S_HAS_BASELINE="1"
                 S_LEGACY_STATE="0"
             fi
@@ -2962,8 +2961,6 @@ monitor_run() {
         if [ "$N_ENABLED" = "1" ]; then
             if is_uint "$N_EXPIRES" && [ "$N_EXPIRES" -gt 0 ] && [ "$now" -ge "$N_EXPIRES" ]; then
                 reason="到期"
-            elif quota_exceeded; then
-                reason="超月限额"
             fi
             [ -n "$reason" ] && blocked="$blocked $N_PORT"
         fi
@@ -2993,19 +2990,19 @@ monitor_run() {
 }
 
 container_health() {
-    if [ ! -x "$MIHOMO_BIN" ]; then
-        printf 'unhealthy: Mihomo 未安装\n'
+    if [ ! -x "$XRAY_LITE_BIN" ]; then
+        printf 'unhealthy: Xray-Lite 未安装\n'
         return 1
     fi
     if [ -f "$SUPERVISOR_PAUSE_FILE" ]; then
-        printf 'healthy: Mihomo 已由 rysh 手动暂停\n'
+        printf 'healthy: Xray-Lite 已由 rysh 手动暂停\n'
         return 0
     fi
-    if mihomo_running; then
-        printf 'healthy: Mihomo 运行中\n'
+    if xray_lite_running; then
+        printf 'healthy: Xray-Lite 运行中\n'
         return 0
     fi
-    printf 'unhealthy: Mihomo 未运行\n'
+    printf 'unhealthy: Xray-Lite 未运行\n'
     return 1
 }
 
@@ -3013,32 +3010,32 @@ container_supervisor_run() {
     require_root
     ensure_dirs
     load_settings
-    if ! [ -x "$MIHOMO_BIN" ]; then
-        msg "未检测到 Mihomo，正在执行安装..."
+    if ! [ -x "$XRAY_LITE_BIN" ]; then
+        msg "未检测到 Xray-Lite，正在执行安装..."
         RYSH_ASSUME_YES=1
-        install_mihomo || {
-            err "Mihomo 安装失败，容器 supervisor 无法启动"
+        install_xray_lite || {
+            err "Xray-Lite 安装失败，容器 supervisor 无法启动"
             return 1
         }
         load_settings
-    elif ! [ -f "$MIHOMO_CONF" ] || ! validate_config "$MIHOMO_CONF"; then
-        msg "Mihomo 配置缺失或无效，正在本地重新生成..."
+    elif ! [ -f "$XRAY_LITE_CONF" ] || ! validate_config "$XRAY_LITE_CONF"; then
+        msg "Xray-Lite 配置缺失或无效，正在本地重新生成..."
         ensure_dirs
         touch "$MANAGED_MARK"
-        tmp_cfg="$MIHOMO_CONF.tmp.$$.json"
+        tmp_cfg="$XRAY_LITE_CONF.tmp.$$.json"
         if gen_config > "$tmp_cfg" && validate_config_verbose "$tmp_cfg"; then
             chmod 600 "$tmp_cfg"
-            if ! mv "$tmp_cfg" "$MIHOMO_CONF"; then
+            if ! mv "$tmp_cfg" "$XRAY_LITE_CONF"; then
                 rm -f "$tmp_cfg"
-                err "写入 Mihomo 配置失败"
+                err "写入 Xray-Lite 配置失败"
                 return 1
             fi
         else
             rm -f "$tmp_cfg"
-            warn "本地重建配置失败，尝试重新安装 Mihomo"
+            warn "本地重建配置失败，尝试重新安装 Xray-Lite"
             RYSH_ASSUME_YES=1
-            install_mihomo || {
-                err "Mihomo 安装失败，容器 supervisor 无法启动"
+            install_xray_lite || {
+                err "Xray-Lite 安装失败，容器 supervisor 无法启动"
                 return 1
             }
             load_settings
@@ -3052,8 +3049,8 @@ container_supervisor_run() {
 
     last_monitor=0
     if ! [ -f "$SUPERVISOR_PAUSE_FILE" ]; then
-        mihomo_start || warn "Mihomo 启动失败，稍后重试"
-        if wait_mihomo_start; then
+        xray_lite_start || warn "Xray-Lite 启动失败，稍后重试"
+        if wait_xray_lite_start; then
             [ -n "$(node_ids)" ] && apply_tc_all
             (monitor_run --quiet) || warn "流量监控执行失败，将在下个周期重试"
             last_monitor=$(date +%s 2>/dev/null || printf '0')
@@ -3067,9 +3064,9 @@ container_supervisor_run() {
 
         if [ -f "$SUPERVISOR_PAUSE_FILE" ]; then
             :
-        elif ! mihomo_running; then
-            warn "Mihomo 未运行，正在拉起"
-            mihomo_start || warn "Mihomo 启动失败，稍后重试"
+        elif ! xray_lite_running; then
+            warn "Xray-Lite 未运行，正在拉起"
+            xray_lite_start || warn "Xray-Lite 启动失败，稍后重试"
         fi
 
         now=$(date +%s 2>/dev/null || printf '0')
@@ -3089,7 +3086,7 @@ container_supervisor_run() {
     done
 
     trap - INT TERM HUP
-    mihomo_stop shutdown
+    xray_lite_stop shutdown
     clear_all
     rm -f "$SUPERVISOR_STOP_FILE"
     msg "rysh supervisor 已退出"
@@ -3157,7 +3154,6 @@ new_node_record() {
     N_ENABLED="1"
     N_CREATED="$(date +%s)"
     N_EXPIRES="$expires"
-    N_QUOTA_GB="$7"
     N_RATE_MBPS="$8"
     N_REMARK=""
     save_node || return 1
@@ -3191,7 +3187,6 @@ new_ss2022_record() {
     N_ENABLED="1"
     N_CREATED="$(date +%s)"
     N_EXPIRES="$expires"
-    N_QUOTA_GB="$7"
     N_RATE_MBPS="$8"
     N_REMARK=""
     N_OUT_MODE="inherit"
@@ -3230,7 +3225,6 @@ new_socks5_record() {
     N_ENABLED="1"
     N_CREATED="$(date +%s)"
     N_EXPIRES="$expires"
-    N_QUOTA_GB="$3"
     N_RATE_MBPS="$4"
     N_REMARK=""
     N_OUT_MODE="inherit"
@@ -3242,7 +3236,7 @@ new_socks5_record() {
 }
 
 create_node() {
-    require_mihomo
+    require_xray_lite
     prepare_node_sni
     id=$(next_id)
     name="节点$id"
@@ -3290,7 +3284,7 @@ create_node() {
     rate="0"
     quota="0"
     days="0"
-    printf '是否现在设置限速/月限额/到期时间? [y/N]: '
+    printf '是否现在设置限速/到期时间? [y/N]: '
     read -r adv 2>/dev/null || adv=""
     case "$adv" in
         y|Y)
@@ -3300,13 +3294,6 @@ create_node() {
                 warn "请输入数字"
                 prompt_default "限速 Mbps (0=不限)" "0"
                 rate=$(sanitize_text "$REPLY")
-            done
-            prompt_default "月流量限额 GB (0=不限)" "0"
-            quota=$(sanitize_text "$REPLY")
-            while ! is_number "$quota"; do
-                warn "请输入数字"
-                prompt_default "月流量限额 GB (0=不限)" "0"
-                quota=$(sanitize_text "$REPLY")
             done
             prompt_default "有效期天数 (0=永久)" "0"
             days=$(sanitize_text "$REPLY")
@@ -3318,7 +3305,7 @@ create_node() {
             ;;
     esac
 
-    nid=$(new_node_record "$name" "$port" "$sni" "$dest" "$DEFAULT_FLOW" "$DEFAULT_FP" "$quota" "$rate" "$days") || die "创建节点失败"
+    nid=$(new_node_record "$name" "$port" "$sni" "$dest" "$DEFAULT_FLOW" "$DEFAULT_FP" 0 "$rate" "$days") || die "创建节点失败"
     load_node "$nid"
     N_PUBLIC_PORT="$public_port"
     save_node || warn "节点已创建，但外部映射端口保存失败"
@@ -3326,6 +3313,7 @@ create_node() {
         warn "节点已保存，但配置应用失败，请检查后重试"
         return 1
     fi
+    rebuild_traffic_rules
     apply_tc_all
     monitor_run --quiet
     log_event "created node $nid port $port"
@@ -3337,7 +3325,7 @@ create_node() {
 }
 
 create_ss2022_node() {
-    require_mihomo
+    require_xray_lite
     id=$(next_id)
     name="SS2022-$id"
     prompt_default "节点名称" "$name"
@@ -3377,7 +3365,7 @@ create_ss2022_node() {
     rate="0"
     quota="0"
     days="0"
-    printf '是否现在设置限速/月限额/到期时间? [y/N]: '
+    printf '是否现在设置限速/到期时间? [y/N]: '
     read -r adv 2>/dev/null || adv=""
     case "$adv" in
         y|Y)
@@ -3387,13 +3375,6 @@ create_ss2022_node() {
                 warn "请输入数字"
                 prompt_default "限速 Mbps (0=不限)" "0"
                 rate=$(sanitize_text "$REPLY")
-            done
-            prompt_default "月流量限额 GB (0=不限)" "0"
-            quota=$(sanitize_text "$REPLY")
-            while ! is_number "$quota"; do
-                warn "请输入数字"
-                prompt_default "月流量限额 GB (0=不限)" "0"
-                quota=$(sanitize_text "$REPLY")
             done
             prompt_default "有效期天数 (0=永久)" "0"
             days=$(sanitize_text "$REPLY")
@@ -3424,7 +3405,7 @@ create_ss2022_node() {
 }
 
 create_socks5_node() {
-    require_mihomo
+    require_xray_lite
     id=$(next_id)
     name="SOCKS5-$id"
     prompt_default "节点名称" "$name"
@@ -3460,7 +3441,7 @@ create_socks5_node() {
     rate="0"
     quota="0"
     days="0"
-    printf '是否现在设置限速/月限额/到期时间? [y/N]: '
+    printf '是否现在设置限速/到期时间? [y/N]: '
     read -r adv 2>/dev/null || adv=""
     case "$adv" in
         y|Y)
@@ -3470,13 +3451,6 @@ create_socks5_node() {
                 warn "请输入数字"
                 prompt_default "限速 Mbps (0=不限)" "0"
                 rate=$(sanitize_text "$REPLY")
-            done
-            prompt_default "月流量限额 GB (0=不限)" "0"
-            quota=$(sanitize_text "$REPLY")
-            while ! is_number "$quota"; do
-                warn "请输入数字"
-                prompt_default "月流量限额 GB (0=不限)" "0"
-                quota=$(sanitize_text "$REPLY")
             done
             prompt_default "有效期天数 (0=永久)" "0"
             days=$(sanitize_text "$REPLY")
@@ -3569,7 +3543,7 @@ route_match_is_valid() {
 }
 
 route_rules_menu_for_id() {
-    require_mihomo
+    require_xray_lite
     source_id="$1"
     if [ -z "$source_id" ]; then
         ask_node_id || return 1
@@ -3615,7 +3589,7 @@ route_rules_menu_for_id() {
                             continue
                         fi
                         if ! outbound_self_test "$OUT_JSON"; then
-                            warn "分享链接未通过 Mihomo 配置校验"
+                            warn "分享链接未通过 Xray-Lite 配置校验"
                             [ -n "${OUT_TEST_MSG:-}" ] && printf '%s\n' "$OUT_TEST_MSG" >&2
                             pause
                             continue
@@ -3685,7 +3659,7 @@ route_rules_menu_for_id() {
 }
 
 batch_create() {
-    require_mihomo
+    require_xray_lite
     prepare_node_sni
     prompt_default "创建数量" "3"
     count=$(sanitize_text "$REPLY")
@@ -3725,14 +3699,6 @@ batch_create() {
         rate=$(sanitize_text "$REPLY")
     done
 
-    prompt_default "每个节点月限额 GB (0=不限)" "0"
-    quota=$(sanitize_text "$REPLY")
-    while ! is_number "$quota"; do
-        warn "请输入数字"
-        prompt_default "每个节点月限额 GB (0=不限)" "0"
-        quota=$(sanitize_text "$REPLY")
-    done
-
     prompt_default "每个节点有效期天数 (0=永久)" "0"
     days=$(sanitize_text "$REPLY")
     while ! is_uint "$days"; do
@@ -3748,7 +3714,7 @@ batch_create() {
             warn "没有足够的空闲端口"
             break
         }
-        nid=$(new_node_record "$prefix$((i + 1))" "$port" "$sni" "$dest" "$DEFAULT_FLOW" "$DEFAULT_FP" "$quota" "$rate" "$days") || {
+        nid=$(new_node_record "$prefix$((i + 1))" "$port" "$sni" "$dest" "$DEFAULT_FLOW" "$DEFAULT_FP" 0 "$rate" "$days") || {
             warn "第 $((i + 1)) 个节点创建失败"
             break
         }
@@ -3787,29 +3753,15 @@ show_node_detail() {
     printf '监听端口 : %s\n' "$N_PORT"
     [ "$N_PUBLIC_PORT" = "$N_PORT" ] || printf '外部端口 : %s (面板映射)\n' "$N_PUBLIC_PORT"
     printf '状态     : %s\n' "$(node_status)"
-    if [ "$N_PROTO" = "shadowsocks" ]; then
-        printf '加密方法 : %s\n' "$N_SS_METHOD"
-        printf '密码     : %s\n' "$N_SS_PASSWORD"
-    elif [ "$N_PROTO" = "socks5" ]; then
-        printf '用户名   : %s\n' "$N_SOCKS_USER"
-        printf '密码     : %s\n' "$N_SOCKS_PASS"
-        printf 'UDP      : 已启用\n'
-    else
-        printf 'SNI      : %s\n' "$N_SNI"
-        printf '目标     : %s\n' "$N_DEST"
-        printf '流控     : %s\n' "$([ -n "$N_FLOW" ] && printf '%s' "$N_FLOW" || printf '无')"
-        printf '指纹     : %s\n' "$N_FP"
-        printf 'UUID     : %s\n' "$N_UUID"
-        printf '公钥     : %s\n' "$N_PUB"
-        printf 'ShortID  : %s\n' "$N_SID"
-    fi
+    printf 'SNI      : %s\n' "$N_SNI"
+    printf '目标     : %s\n' "$N_DEST"
+    printf '流控     : %s\n' "$([ -n "$N_FLOW" ] && printf '%s' "$N_FLOW" || printf '无')"
+    printf '指纹     : %s\n' "$N_FP"
+    printf 'UUID     : %s\n' "$N_UUID"
+    printf '公钥     : %s\n' "$N_PUB"
+    printf 'ShortID  : %s\n' "$N_SID"
     printf '本月流量 : %s\n' "$(human_bytes "$(month_used_bytes)")"
     printf '总流量   : %s\n' "$(human_bytes "$(total_used_bytes)")"
-    if is_zero_number "$N_QUOTA_GB"; then
-        printf '月限额   : 不限\n'
-    else
-        printf '月限额   : %s GB\n' "$N_QUOTA_GB"
-    fi
     printf '到期时间 : %s\n' "$(fmt_time "$N_EXPIRES")"
     if is_zero_number "$N_RATE_MBPS"; then
         printf '限速     : 不限\n'
@@ -3827,7 +3779,7 @@ show_nodes() {
         return 0
     fi
     printf '%-4s %s %-7s %-7s %-10s %-22s %-11s %-11s %s\n' \
-        'ID' "$(pad_text '名称' 22)" '协议' '监听' '外部' '状态' '本月用量 / 限额' '总流量' '到期'
+        'ID' "$(pad_text '名称' 22)" '协议' '监听' '外部' '状态' '本月用量' '总流量' '到期'
     printf '%s\n' '----------------------------------------------------------------------------------------------------------'
     for id in $ids; do
         load_node "$id" || continue
@@ -3836,9 +3788,9 @@ show_nodes() {
         color=$(status_color "$state")
         printf '%-4s %s %-9s %-7s %-7s %s%-10s%s %-22s %-11s %-11s\n' \
             "$id" "$(pad_text "$N_NAME" 22)" "$N_PROTO" "$N_PORT" "$N_PUBLIC_PORT" "$color" "$state" "$C_NC" \
-            "$(quota_progress)" "$(human_bytes "$(total_used_bytes)")" "$(fmt_time "$N_EXPIRES")"
+            "$(human_bytes "$(month_used_bytes)")" "$(human_bytes "$(total_used_bytes)")" "$(fmt_time "$N_EXPIRES")"
     done
-    printf '\n图例: %s正常%s  %s即将到期%s  %s已禁用/已到期/超月限额%s\n' \
+    printf '\n图例: %s正常%s  %s即将到期%s  %s已禁用/已到期%s\n' \
         "$C_GREEN" "$C_NC" "$C_YELLOW" "$C_NC" "$C_RED" "$C_NC"
 }
 
@@ -3911,7 +3863,7 @@ prompt_outbound_link() {
         return 1
     fi
     if ! outbound_self_test "$OUT_JSON"; then
-        err "出口配置未通过 Mihomo 校验"
+        err "出口配置未通过 Xray-Lite 校验"
         [ -n "${OUT_TEST_MSG:-}" ] && printf '%s\n' "$OUT_TEST_MSG" >&2
         outbound_reset
         return 1
@@ -4015,7 +3967,7 @@ set_node_outbound_for_id() {
                 if [ -z "$R_OUT_JSON" ]; then
                     printf '当前为直出，无需测试\n'
                 elif outbound_self_test "$R_OUT_JSON"; then
-                    ok "出口配置通过 Mihomo 校验 ($R_OUT_KIND)"
+                    ok "出口配置通过 Xray-Lite 校验 ($R_OUT_KIND)"
                 else
                     err "出口配置未通过校验"
                     [ -n "${OUT_TEST_MSG:-}" ] && printf '%s\n' "$OUT_TEST_MSG" >&2
@@ -4035,7 +3987,7 @@ set_node_outbound_menu() {
 }
 
 modify_node() {
-    require_mihomo
+    require_xray_lite
     ask_node_id || return 1
     id="$NODE_INPUT"
     load_node "$id" || {
@@ -4316,16 +4268,16 @@ reset_traffic_menu() {
     case "$c" in
         1)
             acquire_lock || return 1
-            if mihomo_running; then
+            if xray_lite_running; then
                 if ! reset_user_baseline "$id"; then
                     release_lock
-                    err "无法读取 Mihomo 用户统计，未重置流量"
+                    err "无法读取 Xray-Lite 用户统计，未重置流量"
                     return 1
                 fi
             else
                 S_LAST_UP="0"
                 S_LAST_DOWN="0"
-                S_MIHOMO_GEN=""
+                S_XRAY_LITE_GEN=""
                 S_HAS_BASELINE="1"
             fi
             S_MONTH_UP="0"
@@ -4337,16 +4289,16 @@ reset_traffic_menu() {
             ;;
         2)
             acquire_lock || return 1
-            if mihomo_running; then
+            if xray_lite_running; then
                 if ! reset_user_baseline "$id"; then
                     release_lock
-                    err "无法读取 Mihomo 用户统计，未重置流量"
+                    err "无法读取 Xray-Lite 用户统计，未重置流量"
                     return 1
                 fi
             else
                 S_LAST_UP="0"
                 S_LAST_DOWN="0"
-                S_MIHOMO_GEN=""
+                S_XRAY_LITE_GEN=""
                 S_HAS_BASELINE="1"
             fi
             S_TOTAL_UP="0"
@@ -4361,26 +4313,6 @@ reset_traffic_menu() {
         0) return 0 ;;
         *) warn "无效选项" ;;
     esac
-}
-
-set_quota_menu() {
-    ask_node_id || return 1
-    id="$NODE_INPUT"
-    load_node "$id" || {
-        err "节点不存在"
-        return 1
-    }
-    prompt_default "月流量限额 GB (0=不限)" "$N_QUOTA_GB"
-    q=$(sanitize_text "$REPLY")
-    while ! is_number "$q"; do
-        warn "请输入数字"
-        prompt_default "月流量限额 GB (0=不限)" "$N_QUOTA_GB"
-        q=$(sanitize_text "$REPLY")
-    done
-    N_QUOTA_GB="$q"
-    save_node
-    monitor_run
-    ok "节点 $id 月限额已设置为 $N_QUOTA_GB GB"
 }
 
 set_expiry_menu() {
@@ -4459,7 +4391,7 @@ set_rate_menu() {
 
 live_monitor() {
     require_root
-    require_mihomo
+    require_xray_lite
     ensure_deps
     monitor_run --quiet
     ids=$(node_ids)
@@ -4480,7 +4412,7 @@ live_monitor() {
         stats_file="$tmpdir/.stats"
         if ! json=$(stats_query 0); then
             clear_screen
-            printf '%s流量 API 不可用，请确认 Mihomo 正在运行且已应用 rysh 配置%s\n' "$C_RED" "$C_NC"
+            printf '%s流量 API 不可用，请确认 Xray-Lite 正在运行且已应用 rysh 配置%s\n' "$C_RED" "$C_NC"
             sleep 2
             continue
         fi
@@ -4550,42 +4482,42 @@ show_report() {
 }
 
 apply_all() {
-    require_mihomo
+    require_xray_lite
     apply_config || return 1
     apply_tc_all
     monitor_run
     ok "所有规则已应用"
 }
 
-mihomo_control_menu() {
+xray_lite_control_menu() {
     while :; do
         clear_screen
-        printf '%sMihomo 控制%s  当前状态: %s\n\n' "$C_BOLD" "$C_NC" "$(mihomo_status_text)"
+        printf '%sXray-Lite 控制%s  当前状态: %s\n\n' "$C_BOLD" "$C_NC" "$(xray_lite_status_text)"
         printf '1. 启动\n2. 停止\n3. 重启\n4. 查看状态\n0. 返回\n请选择: '
         read -r c 2>/dev/null || c=""
         case "$c" in
             1)
-                if mihomo_start && wait_mihomo_start; then
-                    ok "Mihomo 已启动"
+                if xray_lite_start && wait_xray_lite_start; then
+                    ok "Xray-Lite 已启动"
                 else
-                    err "Mihomo 启动失败，请查看 $MIHOMO_LOG_DIR/error.log"
+                    err "Xray-Lite 启动失败，请运行 rysh status 查看服务日志"
                 fi
                 ;;
             2)
-                if mihomo_stop && ! mihomo_running; then
-                    ok "Mihomo 已停止"
+                if xray_lite_stop && ! xray_lite_running; then
+                    ok "Xray-Lite 已停止"
                 else
-                    err "Mihomo 停止失败，请检查服务状态"
+                    err "Xray-Lite 停止失败，请检查服务状态"
                 fi
                 ;;
             3)
-                if mihomo_restart && wait_mihomo_start; then
-                    ok "Mihomo 已重启"
+                if xray_lite_restart && wait_xray_lite_start; then
+                    ok "Xray-Lite 已重启"
                 else
-                    err "Mihomo 重启失败，请查看 $MIHOMO_LOG_DIR/error.log"
+                    err "Xray-Lite 重启失败，请运行 rysh status 查看服务日志"
                 fi
                 ;;
-            4) mihomo_status_log ;;
+            4) xray_lite_status_log ;;
             0) return 0 ;;
             *) warn "无效选项"; sleep 1 ;;
         esac
@@ -4593,25 +4525,25 @@ mihomo_control_menu() {
     done
 }
 
-mihomo_status_log() {
-    if [ -x "$MIHOMO_BIN" ]; then
-        printf 'Mihomo 版本: %s\n' "$("$MIHOMO_BIN" version 2>/dev/null | head -n 1)"
+xray_lite_status_log() {
+    if [ -x "$XRAY_LITE_BIN" ]; then
+        printf 'Xray-Lite 版本: %s\n' "$("$XRAY_LITE_BIN" --version 2>/dev/null | head -n 1)"
     else
-        printf 'Mihomo 版本: 未安装\n'
+        printf 'Xray-Lite 版本: 未安装\n'
     fi
-    printf '运行状态: %s\n' "$(mihomo_status_text)"
+    printf '运行状态: %s\n' "$(xray_lite_status_text)"
     case "$INIT_SYSTEM" in
         systemd)
-            printf '服务状态: %s\n' "$(systemctl is-active mihomo.service 2>/dev/null || true)"
+            printf '服务状态: %s\n' "$(systemctl is-active xray-lite.service 2>/dev/null || true)"
             ;;
         openrc)
-            printf '服务状态: %s\n' "$(rc-service mihomo status 2>&1 | head -n 1)"
+            printf '服务状态: %s\n' "$(rc-service xray-lite status 2>&1 | head -n 1)"
             ;;
         runit)
-            printf '服务状态: %s\n' "$(sv status /etc/sv/mihomo 2>&1 | head -n 1)"
+            printf '服务状态: %s\n' "$(sv status /etc/sv/xray-lite 2>&1 | head -n 1)"
             ;;
         sysv)
-            printf '服务状态: %s\n' "$(service mihomo status 2>&1 | head -n 1)"
+            printf '服务状态: %s\n' "$(service xray-lite status 2>&1 | head -n 1)"
             ;;
         *)
             if container_environment; then
@@ -4621,8 +4553,12 @@ mihomo_status_log() {
             fi
             ;;
     esac
-    printf '\n%s最近错误日志%s\n' "$C_BOLD" "$C_NC"
-    tail -n 30 "$MIHOMO_LOG_DIR/error.log" 2>/dev/null || printf '暂无日志\n'
+    printf '\n%s最近服务日志%s\n' "$C_BOLD" "$C_NC"
+    if [ "$INIT_SYSTEM" = "systemd" ] && need_cmd journalctl; then
+        journalctl -u xray-lite.service -n 30 --no-pager 2>/dev/null || printf '暂无日志\n'
+    else
+        tail -n 30 "$XRAY_LITE_LOG_DIR/stdout.log" 2>/dev/null || printf '暂无日志\n'
+    fi
     printf '\n%s最近事件日志%s\n' "$C_BOLD" "$C_NC"
     tail -n 20 "$EVENT_LOG" 2>/dev/null || printf '暂无事件\n'
 }
@@ -4833,7 +4769,7 @@ set_default_outbound_menu() {
                 if [ -z "$DEFAULT_OUT_JSON" ]; then
                     printf '当前未设置默认出口\n'
                 elif outbound_self_test "$DEFAULT_OUT_JSON"; then
-                    ok "默认出口通过 Mihomo 校验"
+                    ok "默认出口通过 Xray-Lite 校验"
                 else
                     err "默认出口未通过校验"
                     [ -n "${OUT_TEST_MSG:-}" ] && printf '%s\n' "$OUT_TEST_MSG" >&2
@@ -4954,9 +4890,9 @@ backup_config() {
     out="/root/rysh-backup-$ts.tar.gz"
     list=$(mktemp 2>/dev/null) || list="$RYSH_DIR/.backup.list.$$"
     : > "$list"
-    for p in "$RYSH_DIR" "$MIHOMO_CONF" /etc/init.d/mihomo /etc/init.d/rysh \
-        /etc/systemd/system/mihomo.service /etc/systemd/system/rysh.service \
-        /etc/sv/mihomo /etc/sv/rysh /etc/crontabs/root; do
+    for p in "$RYSH_DIR" "$XRAY_LITE_CONF" /etc/init.d/xray-lite /etc/init.d/rysh \
+        /etc/systemd/system/xray-lite.service /etc/systemd/system/rysh.service \
+        /etc/sv/xray-lite /etc/sv/rysh /etc/crontabs/root; do
         case "$p" in
             /*) rel=${p#/} ;;
             *) continue ;;
@@ -4998,10 +4934,10 @@ restore_config() {
         return 1
     fi
     load_settings
-    if validate_config "$MIHOMO_CONF"; then
-        mihomo_restart
+    if validate_config "$XRAY_LITE_CONF"; then
+        xray_lite_restart
     else
-        warn "恢复后的 Mihomo 配置校验失败，请检查"
+        warn "恢复后的 Xray-Lite 配置校验失败，请检查"
     fi
     apply_tc_all
     monitor_run --quiet
@@ -5032,12 +4968,12 @@ system_info() {
     printf '内核     : %s\n' "$(uname -r)"
     printf '架构     : %s\n' "$(uname -m)"
     printf '公网 IP  : %s\n' "$(get_public_ip)"
-    if [ -x "$MIHOMO_BIN" ]; then
-        printf 'Mihomo     : %s\n' "$("$MIHOMO_BIN" version 2>/dev/null | head -n 1)"
+    if [ -x "$XRAY_LITE_BIN" ]; then
+        printf 'Xray-Lite     : %s\n' "$("$XRAY_LITE_BIN" --version 2>/dev/null | head -n 1)"
     else
-        printf 'Mihomo     : 未安装\n'
+        printf 'Xray-Lite     : 未安装\n'
     fi
-    printf 'Mihomo状态 : %s\n' "$(mihomo_status_text)"
+    printf 'Xray-Lite状态 : %s\n' "$(xray_lite_status_text)"
     printf '节点数量 : %s\n' "$(node_ids | wc -l | tr -d ' ')"
     if container_environment; then
         printf '监控任务 : 容器内置循环\n'
@@ -5086,7 +5022,7 @@ nat_diagnostics() {
     printf '本机地址 : %s\n' "$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i==\"src\"){print $(i+1); exit}}')"
     printf '默认路由 : %s\n' "$(ip route show default 2>/dev/null | head -n 1)"
     printf '服务管理 : %s / %s\n' "$(init_system_name)" "$(container_label)"
-    printf 'Mihomo 状态: %s\n' "$(mihomo_status_text)"
+    printf 'Xray-Lite 状态: %s\n' "$(xray_lite_status_text)"
     printf 'SSH 监听 : '
     if need_cmd ss; then
         ssh_listeners=$(ss -lnt 2>/dev/null | awk 'NR>1 && $4 ~ /:22$/ {print $4}')
@@ -5268,66 +5204,66 @@ check_sni_candidates() {
 service_start() {
     case "$INIT_SYSTEM" in
         systemd)
-            systemctl start rysh.service mihomo.service || return 1
-            wait_mihomo_start
+            systemctl start rysh.service xray-lite.service || return 1
+            wait_xray_lite_start
             return $?
             ;;
         openrc)
             rc-service rysh start >/dev/null 2>&1 || true
-            rc-service mihomo start >/dev/null 2>&1 || true
-            wait_mihomo_start
+            rc-service xray-lite start >/dev/null 2>&1 || true
+            wait_xray_lite_start
             return $?
             ;;
         runit)
             rm -f /etc/sv/rysh/down
             sv start /etc/sv/rysh >/dev/null 2>&1 || true
-            mihomo_start || return 1
-            wait_mihomo_start
+            xray_lite_start || return 1
+            wait_xray_lite_start
             return $?
             ;;
         sysv)
             service rysh start >/dev/null 2>&1 || true
-            service mihomo start >/dev/null 2>&1 || true
-            wait_mihomo_start
+            service xray-lite start >/dev/null 2>&1 || true
+            wait_xray_lite_start
             return $?
             ;;
     esac
-    mihomo_start || return 1
+    xray_lite_start || return 1
     apply_tc_all
     monitor_run --quiet
-    wait_mihomo_start
+    wait_xray_lite_start
 }
 
 service_stop() {
     case "$INIT_SYSTEM" in
         systemd)
-            systemctl stop mihomo.service rysh.service >/dev/null 2>&1 || true
+            systemctl stop xray-lite.service rysh.service >/dev/null 2>&1 || true
             return 0
             ;;
         openrc)
-            rc-service mihomo stop >/dev/null 2>&1 || true
+            rc-service xray-lite stop >/dev/null 2>&1 || true
             rc-service rysh stop >/dev/null 2>&1 || true
             return 0
             ;;
         runit)
-            mihomo_stop
+            xray_lite_stop
             touch /etc/sv/rysh/down
             sv stop /etc/sv/rysh >/dev/null 2>&1 || true
             return 0
             ;;
         sysv)
-            service mihomo stop >/dev/null 2>&1 || true
+            service xray-lite stop >/dev/null 2>&1 || true
             service rysh stop >/dev/null 2>&1 || true
             return 0
             ;;
     esac
-    mihomo_stop
+    xray_lite_stop
     clear_all
 }
 
 service_status() {
     printf '环境  : %s / %s / %s\n' "$(os_pretty_name)" "$(container_label)" "$(init_system_name)"
-    printf 'Mihomo  : %s\n' "$(mihomo_status_text)"
+    printf 'Xray-Lite  : %s\n' "$(xray_lite_status_text)"
     case "$INIT_SYSTEM" in
         systemd)
             printf 'rysh  : %s\n' "$(systemctl is-active rysh.service 2>/dev/null || true)"
@@ -5354,7 +5290,7 @@ service_status() {
 
 reset_all_credentials() {
     require_root
-    require_mihomo
+    require_xray_lite
     ensure_dirs
     ids=$(node_ids)
     if [ -z "$ids" ]; then
@@ -5478,52 +5414,53 @@ purge_all() {
         ''|/) die "RYSH_DIR 不安全，拒绝执行清理" ;;
     esac
     remove_cron
-    mihomo_stop
+    xray_lite_stop
     case "$INIT_SYSTEM" in
         openrc)
-            rc-update del mihomo default >/dev/null 2>&1 || true
+            rc-update del xray-lite default >/dev/null 2>&1 || true
             rc-update del rysh default >/dev/null 2>&1 || true
             rc-service rysh stop >/dev/null 2>&1 || true
             ;;
         runit)
-            touch /etc/sv/mihomo/down 2>/dev/null || true
-            sv stop /etc/sv/mihomo >/dev/null 2>&1 || true
+            touch /etc/sv/xray-lite/down 2>/dev/null || true
+            sv stop /etc/sv/xray-lite >/dev/null 2>&1 || true
             touch /etc/sv/rysh/down 2>/dev/null || true
             sv stop /etc/sv/rysh >/dev/null 2>&1 || true
             for service_dir in /var/service /service /run/runit/service; do
-                rm -f "$service_dir/mihomo" "$service_dir/rysh"
+                rm -f "$service_dir/xray-lite" "$service_dir/rysh"
             done
-            rm -rf /etc/sv/mihomo /etc/sv/rysh
+            rm -rf /etc/sv/xray-lite /etc/sv/rysh
             ;;
         systemd)
-            systemctl disable --now mihomo.service rysh.service >/dev/null 2>&1 || true
+            systemctl disable --now xray-lite.service rysh.service >/dev/null 2>&1 || true
             systemctl daemon-reload >/dev/null 2>&1 || true
             ;;
         sysv)
             service rysh stop >/dev/null 2>&1 || true
             if need_cmd update-rc.d; then
-                update-rc.d -f mihomo remove >/dev/null 2>&1 || true
+                update-rc.d -f xray-lite remove >/dev/null 2>&1 || true
                 update-rc.d -f rysh remove >/dev/null 2>&1 || true
             elif need_cmd chkconfig; then
-                chkconfig mihomo off >/dev/null 2>&1 || true
+                chkconfig xray-lite off >/dev/null 2>&1 || true
                 chkconfig rysh off >/dev/null 2>&1 || true
-                chkconfig --del mihomo >/dev/null 2>&1 || true
+                chkconfig --del xray-lite >/dev/null 2>&1 || true
                 chkconfig --del rysh >/dev/null 2>&1 || true
             fi
             ;;
     esac
     clear_all
     remove_shortcut
-    rm -f /etc/init.d/mihomo /etc/init.d/rysh         /etc/systemd/system/mihomo.service /etc/systemd/system/rysh.service         "$MIHOMO_BIN" "$MIHOMO_BIN.bak" "$RYSH_BIN"
-    rm -rf "$RYSH_DIR" "$MIHOMO_CONF_DIR" "$MIHOMO_ASSET_DIR" "$MIHOMO_LOG_DIR" "$SNI_DATA_DIR"
+    rm -f /etc/init.d/xray-lite /etc/init.d/rysh /etc/systemd/system/xray-lite.service /etc/systemd/system/rysh.service \
+        "$XRAY_LITE_BIN" "$XRAY_LITE_BIN.bak" "$XRAY_LITE_KEYGEN" "$XRAY_LITE_KEYGEN.bak" "$RYSH_BIN"
+    rm -rf "$RYSH_DIR" "$XRAY_LITE_CONF_DIR" "$XRAY_LITE_ASSET_DIR" "$XRAY_LITE_LOG_DIR" "$SNI_DATA_DIR"
     ok "完全卸载完成"
 }
 
 uninstall_menu() {
     clear_screen
     printf '%s卸载%s\n\n' "$C_BOLD" "$C_NC"
-    printf '1. 卸载 rysh (保留 Mihomo 和 /etc/rysh 配置)\n'
-    printf '2. 完全卸载 (删除 Mihomo、rysh、配置和日志)\n'
+    printf '1. 卸载 rysh (保留 Xray-Lite 和 /etc/rysh 配置)\n'
+    printf '2. 完全卸载 (删除 Xray-Lite、rysh、配置和日志)\n'
     printf '0. 取消\n请选择: '
     read -r c 2>/dev/null || c=""
     case "$c" in
@@ -5535,7 +5472,7 @@ uninstall_menu() {
             exit 0
             ;;
         2)
-            printf '确认完全卸载? 所有节点配置和 Mihomo 将被删除 [y/N]: '
+            printf '确认完全卸载? 所有节点配置和 Xray-Lite 将被删除 [y/N]: '
             read -r a 2>/dev/null || a=""
             case "$a" in y|Y) ;; *) return 0 ;; esac
             printf '再次确认，输入 DELETE 继续: '
@@ -5553,15 +5490,15 @@ uninstall_menu() {
 }
 
 edit_config() {
-    require_mihomo
-    [ -f "$MIHOMO_CONF" ] || {
+    require_xray_lite
+    [ -f "$XRAY_LITE_CONF" ] || {
         warn "配置文件不存在，请先应用配置"
         return 1
     }
-    ${EDITOR:-vi} "$MIHOMO_CONF"
-    if validate_config "$MIHOMO_CONF"; then
-        mihomo_restart
-        ok "配置校验通过，Mihomo 已重启 (节点管理操作会重新生成配置)"
+    ${EDITOR:-vi} "$XRAY_LITE_CONF"
+    if validate_config "$XRAY_LITE_CONF"; then
+        xray_lite_restart
+        ok "配置校验通过，Xray-Lite 已重启 (节点管理操作会重新生成配置)"
     else
         err "配置校验失败，请修改后重试"
         return 1
@@ -5587,36 +5524,34 @@ main_menu() {
             esac
         done
         printf '%s============================================================%s\n' "$C_CYAN" "$C_NC"
-        printf '%s rysh %s - Mihomo 多协议节点管理%s\n' "$C_BOLD" "$RYSH_VERSION" "$C_NC"
+        printf '%s rysh %s - Xray-Lite Reality 节点管理%s\n' "$C_BOLD" "$RYSH_VERSION" "$C_NC"
         printf ' 系统: %s | %s / %s\n' "$(os_pretty_name)" "$(container_label)" "$(init_system_name)"
-        printf ' 节点: %s | Mihomo: %s | 本月总流量: %s\n' \
-            "$node_count" "$(mihomo_status_text)" "$(human_bytes "$month_total")"
+        printf ' 节点: %s | Xray-Lite: %s | 本月流量: %s\n' \
+            "$node_count" "$(xray_lite_status_text)" "$(human_bytes "$month_total")"
         printf ' 节点状态: %s正常 %s%s待处理 %s%s已禁用%s\n' \
             "$C_GREEN" "$healthy_count" "$C_NC" "$C_YELLOW" "$attention_count" "$C_NC"
         printf '           %s%s已禁用%s\n' "$C_RED" "$disabled_count" "$C_NC"
         printf '%s============================================================%s\n' "$C_CYAN" "$C_NC"
-        printf ' 1. 安装/更新 Mihomo 核心          2. 创建 Reality 节点\n'
+        printf ' 1. 安装/更新 Xray-Lite 核心      2. 创建 Reality 节点\n'
         printf ' 3. 批量创建 Reality 节点        4. 查看节点列表\n'
         printf ' 5. 查看节点链接/二维码          6. 导出全部节点链接\n'
         printf ' 7. 修改节点                     8. 删除节点\n'
         printf ' 9. 启用/禁用节点               10. 重置节点流量\n'
-        printf '11. 设置月流量限额             12. 设置节点到期时间\n'
-        printf '13. 设置节点限速               14. 实时流量监控\n'
-        printf '15. 流量统计/月报              16. 应用所有规则\n'
-        printf '17. 启动/停止/重启 Mihomo        18. 查看 Mihomo 状态/日志\n'
-        printf '19. 安装/更新监控定时任务      20. 全局设置\n'
-        printf '21. 备份/恢复                  22. 系统信息/依赖检查\n'
-        printf '23. 卸载                       24. 编辑 Mihomo 配置\n'
-        printf '25. 测试节点连通性             26. Reality SNI 检测\n'
-        printf '27. NAT VPS 部署检查           28. 设置节点出口\n'
-        printf '29. 创建 SS2022 节点           30. 配置域名路由\n'
-        printf '31. 创建 SOCKS5 节点\n'
+        printf '11. 设置节点到期时间           12. 设置节点限速\n'
+        printf '13. 实时流量监控               14. 流量统计/月报\n'
+        printf '15. 应用所有规则               16. 启动/停止/重启 Xray-Lite\n'
+        printf '17. 查看 Xray-Lite 状态/日志   18. 安装/更新监控定时任务\n'
+        printf '19. 全局设置                   20. 备份/恢复\n'
+        printf '21. 系统信息/依赖检查          22. 卸载\n'
+        printf '23. 编辑 Xray-Lite 配置        24. 测试节点连通性\n'
+        printf '25. Reality SNI 检测           26. NAT VPS 部署检查\n'
+        printf '27. 设置节点出口               28. 配置域名路由\n'
         printf '                                   0. 退出\n'
         printf '请输入选项: '
         read -r choice 2>/dev/null || exit 0
         is_uint "$choice" && choice=$(to_int "$choice")
         case "$choice" in
-            1) install_mihomo; pause ;;
+            1) install_xray_lite; pause ;;
             2) create_node; pause ;;
             3) batch_create; pause ;;
             4) show_nodes; pause ;;
@@ -5626,27 +5561,24 @@ main_menu() {
             8) delete_node; pause ;;
             9) toggle_node; pause ;;
             10) reset_traffic_menu; pause ;;
-            11) set_quota_menu; pause ;;
-            12) set_expiry_menu; pause ;;
-            13) set_rate_menu; pause ;;
-            14) live_monitor; pause ;;
-            15) show_report; pause ;;
-            16) apply_all; pause ;;
-            17) mihomo_control_menu ;;
-            18) mihomo_status_log; pause ;;
-            19) install_cron; pause ;;
-            20) global_settings_menu ;;
-            21) backup_menu ;;
-            22) system_info; pause ;;
-            23) uninstall_menu ;;
-            24) edit_config; pause ;;
-            25) test_nodes; pause ;;
-            26) check_sni_candidates; pause ;;
-            27) nat_diagnostics; pause ;;
-            28) set_node_outbound_menu; pause ;;
-            29) create_ss2022_node; pause ;;
-            30) route_rules_menu_for_id "" ;;
-            31) create_socks5_node; pause ;;
+            11) set_expiry_menu; pause ;;
+            12) set_rate_menu; pause ;;
+            13) live_monitor; pause ;;
+            14) show_report; pause ;;
+            15) apply_all; pause ;;
+            16) xray_lite_control_menu ;;
+            17) xray_lite_status_log; pause ;;
+            18) install_cron; pause ;;
+            19) global_settings_menu ;;
+            20) backup_menu ;;
+            21) system_info; pause ;;
+            22) uninstall_menu ;;
+            23) edit_config; pause ;;
+            24) test_nodes; pause ;;
+            25) check_sni_candidates; pause ;;
+            26) nat_diagnostics; pause ;;
+            27) set_node_outbound_menu; pause ;;
+            28) route_rules_menu_for_id "" ;;
             0) return 0 ;;
             *) warn "无效选项"; sleep 1 ;;
         esac
@@ -5655,16 +5587,16 @@ main_menu() {
 
 usage() {
     cat <<'USAGE_EOF'
-rysh - Mihomo 多协议节点管理脚本（Reality / SS2022 / SOCKS5）
+rysh - Xray-Lite Reality 节点管理脚本
 
 用法:
   ry                       进入交互菜单（rysh 的快捷命令）
   rysh                     进入交互菜单
-  rysh install [--yes]     安装/更新 Mihomo 与依赖
-  rysh monitor [--quiet]   统计流量并执行限额/到期策略
+  rysh install [--yes]     安装/更新 Xray-Lite 与依赖
+  rysh monitor [--quiet]   统计流量并执行到期策略
   rysh apply               应用限速和防火墙规则
   rysh clear               清除限速和防火墙规则
-  rysh gen                 输出生成的 Mihomo 配置
+  rysh gen                 输出生成的 Xray-Lite 配置
   rysh list                列出节点
   rysh start|stop|restart  启动/停止/重启服务
   rysh status              查看服务状态与日志
@@ -5672,7 +5604,7 @@ rysh - Mihomo 多协议节点管理脚本（Reality / SS2022 / SOCKS5）
   rysh health              容器健康检查
   rysh reset-credentials   重置全部节点凭据（保留节点数据）
   rysh uninstall [--purge] [--yes]
-                           卸载 rysh；--purge 同时删除 Mihomo 与全部数据
+                           卸载 rysh；--purge 同时删除 Xray-Lite 与全部数据
   rysh version             显示脚本版本
 USAGE_EOF
 }
@@ -5698,7 +5630,7 @@ case "${1:-}" in
         ensure_dirs
         load_settings
         assume_yes_arg "${2:-}"
-        install_mihomo
+        install_xray_lite
         ;;
     monitor)
         require_root
@@ -5738,7 +5670,7 @@ case "${1:-}" in
         if service_start; then
             ok "服务已启动"
         else
-            err "服务启动失败，请查看 $MIHOMO_LOG_DIR/error.log"
+            err "服务启动失败，请运行 rysh status 查看服务日志"
             exit 1
         fi
         ;;
@@ -5756,7 +5688,7 @@ case "${1:-}" in
         if service_start; then
             ok "服务已重启"
         else
-            err "服务重启失败，请查看 $MIHOMO_LOG_DIR/error.log"
+            err "服务重启失败，请运行 rysh status 查看服务日志"
             exit 1
         fi
         ;;
@@ -5791,7 +5723,7 @@ case "${1:-}" in
         done
         if [ "${RYSH_ASSUME_YES:-0}" != "1" ]; then
             if [ "$mode" = "purge" ]; then
-                printf '确认完全卸载? 所有节点配置和 Mihomo 将被删除，输入 DELETE 继续: '
+                printf '确认完全卸载? 所有节点配置和 Xray-Lite 将被删除，输入 DELETE 继续: '
                 read -r a 2>/dev/null || a=""
                 [ "$a" = "DELETE" ] || {
                     warn "已取消"
