@@ -22,6 +22,115 @@ require_root() {
     [ "$(id -u)" -eq 0 ] || die '请使用 root 运行安装器'
 }
 
+need_cmd() {
+    command -v "$1" >/dev/null 2>&1
+}
+
+detect_package_manager() {
+    if [ -n "${SS_RUST_PKG_MANAGER:-}" ]; then
+        PKG_MANAGER=$SS_RUST_PKG_MANAGER
+    elif need_cmd apk; then
+        PKG_MANAGER=apk
+    elif need_cmd apt-get; then
+        PKG_MANAGER=apt
+    elif need_cmd dnf; then
+        PKG_MANAGER=dnf
+    elif need_cmd microdnf; then
+        PKG_MANAGER=microdnf
+    elif need_cmd tdnf; then
+        PKG_MANAGER=tdnf
+    elif need_cmd yum; then
+        PKG_MANAGER=yum
+    elif need_cmd zypper; then
+        PKG_MANAGER=zypper
+    elif need_cmd pacman; then
+        PKG_MANAGER=pacman
+    elif need_cmd xbps-install; then
+        PKG_MANAGER=xbps
+    elif need_cmd emerge; then
+        PKG_MANAGER=emerge
+    else
+        PKG_MANAGER=
+    fi
+}
+
+pkg_install() {
+    [ "$#" -gt 0 ] || return 0
+    case "$PKG_MANAGER" in
+        apk) apk add --no-cache "$@" ;;
+        apt)
+            DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 &&
+                DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@"
+            ;;
+        dnf|microdnf|tdnf) "$PKG_MANAGER" install -y "$@" ;;
+        yum) yum install -y "$@" ;;
+        zypper) zypper --non-interactive install "$@" ;;
+        pacman) pacman -Sy --needed --noconfirm "$@" ;;
+        xbps) xbps-install -Sy "$@" ;;
+        emerge) emerge --ask=n "$@" ;;
+        *) return 1 ;;
+    esac
+}
+
+package_for_command() {
+    command_name=$1
+    case "$PKG_MANAGER" in
+        apk|apt|dnf|microdnf|tdnf|yum|zypper|pacman|xbps)
+            case "$command_name" in
+                curl) printf '%s' curl ;;
+                wget) printf '%s' wget ;;
+                ca-certificates) printf '%s' ca-certificates ;;
+                tar) printf '%s' tar ;;
+                xz) [ "$PKG_MANAGER" = apt ] && printf '%s' xz-utils || printf '%s' xz ;;
+                sha256sum|base64|dd|mktemp|install) printf '%s' coreutils ;;
+            esac
+            ;;
+        emerge)
+            case "$command_name" in
+                curl) printf '%s' net-misc/curl ;;
+                wget) printf '%s' net-misc/wget ;;
+                ca-certificates) printf '%s' app-misc/ca-certificates ;;
+                tar) printf '%s' app-arch/tar ;;
+                xz) printf '%s' app-arch/xz-utils ;;
+                sha256sum|base64|dd|mktemp|install) printf '%s' sys-apps/coreutils ;;
+            esac
+            ;;
+    esac
+}
+
+ensure_dependencies() {
+    detect_package_manager
+    missing=
+    if ! need_cmd curl && ! need_cmd wget; then
+        missing="$missing curl"
+    fi
+    for command_name in tar xz sha256sum base64 dd mktemp install; do
+        need_cmd "$command_name" || missing="$missing $command_name"
+    done
+
+    if [ -n "$missing" ]; then
+        [ -n "$PKG_MANAGER" ] || die "缺少安装依赖:$missing；未检测到可用包管理器"
+        packages=
+        for command_name in $missing ca-certificates; do
+            package=$(package_for_command "$command_name")
+            [ -n "$package" ] || die "无法为 $command_name 映射系统软件包"
+            case " $packages " in
+                *" $package "*) ;;
+                *) packages="$packages $package" ;;
+            esac
+        done
+        msg "正在检查并安装 Shadowsocks-rust 依赖:$missing"
+        pkg_install $packages || die "自动安装依赖失败，请检查软件源后重试"
+    fi
+
+    if ! need_cmd curl && ! need_cmd wget; then
+        die '安装后仍缺少 curl 或 wget'
+    fi
+    for command_name in tar xz sha256sum base64 dd mktemp install; do
+        need_cmd "$command_name" || die "安装后仍缺少必需命令: $command_name"
+    done
+}
+
 download() {
     url="$1"
     output="$2"
@@ -512,6 +621,7 @@ management_menu() {
 
 install_all() {
     require_root
+    ensure_dependencies
     validate_port
     detect_init
     install_binary

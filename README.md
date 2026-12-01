@@ -13,6 +13,8 @@ curl -fsSL https://raw.githubusercontent.com/HlONGlin/rysh/main/ss-rust-one-clic
 sh /tmp/ss-rust-one-click.sh install
 ```
 
+安装器会先检查下载、解压、校验和密钥生成所需命令；缺少工具时会尝试通过系统包管理器自动安装，并在安装后重新检查。依赖安装失败或必需命令仍缺失时会停止部署，不会继续配置不完整的服务。
+
 安装完成后，在任意目录执行 `ss` 会打开数字管理界面。菜单支持启动、停止、重启、状态、日志、卸载，以及设置公网域名或 IP 和外部端口。选择“查看 v2rayN 分享链接”即可生成标准 `ss://` 链接，也可以直接执行：
 
 ```sh

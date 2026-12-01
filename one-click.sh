@@ -88,26 +88,25 @@ ensure_downloader() {
     need_cmd wget && return 0
     if need_cmd apk; then
         msg "未找到 curl/wget，正在安装 curl..."
-        apk add --no-cache curl ca-certificates >/dev/null 2>&1 || true
+        apk add --no-cache curl ca-certificates || die "自动安装 curl/ca-certificates 失败"
     elif need_cmd apt-get; then
-        apt-get update -qq >/dev/null 2>&1 || true
-        apt-get install -y -qq curl ca-certificates >/dev/null 2>&1 || true
+        apt-get update -qq && apt-get install -y -qq curl ca-certificates || die "自动安装 curl/ca-certificates 失败"
     elif need_cmd dnf; then
-        dnf install -y curl ca-certificates >/dev/null 2>&1 || true
+        dnf install -y curl ca-certificates || die "自动安装 curl/ca-certificates 失败"
     elif need_cmd microdnf; then
-        microdnf install -y curl ca-certificates >/dev/null 2>&1 || true
+        microdnf install -y curl ca-certificates || die "自动安装 curl/ca-certificates 失败"
     elif need_cmd tdnf; then
-        tdnf install -y curl ca-certificates >/dev/null 2>&1 || true
+        tdnf install -y curl ca-certificates || die "自动安装 curl/ca-certificates 失败"
     elif need_cmd yum; then
-        yum install -y curl ca-certificates >/dev/null 2>&1 || true
+        yum install -y curl ca-certificates || die "自动安装 curl/ca-certificates 失败"
     elif need_cmd zypper; then
-        zypper --non-interactive install curl ca-certificates >/dev/null 2>&1 || true
+        zypper --non-interactive install curl ca-certificates || die "自动安装 curl/ca-certificates 失败"
     elif need_cmd pacman; then
-        pacman -Sy --needed --noconfirm curl ca-certificates >/dev/null 2>&1 || true
+        pacman -Sy --needed --noconfirm curl ca-certificates || die "自动安装 curl/ca-certificates 失败"
     elif need_cmd xbps-install; then
-        xbps-install -Sy curl ca-certificates >/dev/null 2>&1 || true
+        xbps-install -Sy curl ca-certificates || die "自动安装 curl/ca-certificates 失败"
     elif need_cmd emerge; then
-        emerge --ask=n net-misc/curl app-misc/ca-certificates >/dev/null 2>&1 || true
+        emerge --ask=n net-misc/curl app-misc/ca-certificates || die "自动安装 curl/ca-certificates 失败"
     fi
     need_cmd curl || need_cmd wget || die "缺少 curl/wget，请先安装后再运行"
 }

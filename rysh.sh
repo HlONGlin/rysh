@@ -530,10 +530,10 @@ ensure_deps() {
                 *) packages="$packages $ca_package" ;;
             esac
         fi
-        if ! pkg_install $packages >/dev/null 2>&1; then
+        if ! pkg_install $packages; then
             warn "批量安装失败，尝试逐项安装缺失组件"
             for package in $packages; do
-                pkg_install "$package" >/dev/null 2>&1 || true
+                pkg_install "$package" || true
             done
         fi
     fi
